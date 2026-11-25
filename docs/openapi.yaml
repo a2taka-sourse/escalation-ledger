@@ -121,6 +121,7 @@ components:
             settlement_tx: { type: string }
             payer: { type: string }
             network: { type: string, example: "eip155:84532" }
+        news_check: { type: object, description: "mechanical gate on the purchased news: {accepted, attempts: [{query, accepted, reasons, excluded_domains, charged_usdc, signal_hash, verify_url}]}; rejected news never reaches the judge model" }
         cost: { type: object, properties: { telegraph_test_usdc: { type: number }, jev_usd: { type: number } } }
         validation: { type: object }
     Error:

@@ -99,5 +99,5 @@ export async function buyIntentX402(intent, params, { budget, timeoutMs = 45000 
   };
   if (res.settlement?.success) await budget.settle("telegraph", 0.01); // charged even when the miner then fails (documented)
   if (res.status !== 200) return { ok: false, error: res.body?.error || res.body?.raw || `HTTP ${res.status}`, receipt };
-  return { ok: true, result: res.body.result, receipt };
+  return { ok: true, result: res.body.result, answer: res.body, receipt };
 }

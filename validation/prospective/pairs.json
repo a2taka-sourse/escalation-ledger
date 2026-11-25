@@ -1,0 +1,278 @@
+[
+ {
+  "attacker_name": "China",
+  "defender_name": "Taiwan",
+  "issue": "2",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_much",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "4",
+   "allycap": "4"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "5",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "China",
+  "defender_name": "Philippines",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_much",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "4",
+   "allycap": "4"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "5",
+   "territ": "2",
+   "nuclear": "1",
+   "allycap": "3",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "China",
+  "defender_name": "India",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_clearly",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "4",
+   "allycap": "4"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "5",
+   "territ": "3",
+   "nuclear": "3",
+   "allycap": "1",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "India",
+  "defender_name": "Pakistan",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_clearly",
+  "attacker": {
+   "regime": "1",
+   "age": "5",
+   "territ": "3",
+   "nuclear": "3",
+   "allycap": "1"
+  },
+  "defender": {
+   "regime": "2",
+   "age": "5",
+   "territ": "2",
+   "nuclear": "3",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "North Korea",
+  "defender_name": "South Korea",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "equal",
+  "attacker": {
+   "regime": "2",
+   "age": "5",
+   "territ": "1",
+   "nuclear": "3",
+   "allycap": "3"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "5",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "3",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Israel",
+  "defender_name": "Iran",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "equal",
+  "attacker": {
+   "regime": "1",
+   "age": "5",
+   "territ": "1",
+   "nuclear": "3",
+   "allycap": "2"
+  },
+  "defender": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "2",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Venezuela",
+  "defender_name": "Guyana",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_much",
+  "attacker": {
+   "regime": "2",
+   "age": "3",
+   "territ": "3",
+   "nuclear": "1",
+   "allycap": "2"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "6",
+   "territ": "2",
+   "nuclear": "1",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Ethiopia",
+  "defender_name": "Eritrea",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_much",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "1",
+   "allycap": "1"
+  },
+  "defender": {
+   "regime": "2",
+   "age": "8",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "1",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Azerbaijan",
+  "defender_name": "Armenia",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_clearly",
+  "attacker": {
+   "regime": "2",
+   "age": "8",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "2"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "8",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Russia",
+  "defender_name": "Estonia",
+  "issue": "2",
+  "pc": "1",
+  "geo": "same_region",
+  "power": "attacker_much",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "4",
+   "allycap": "4"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "8",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "3",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Turkey",
+  "defender_name": "Greece",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_clearly",
+  "attacker": {
+   "regime": "2",
+   "age": "1",
+   "territ": "3",
+   "nuclear": "1",
+   "allycap": "3"
+  },
+  "defender": {
+   "regime": "1",
+   "age": "3",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "3",
+   "sizedu": "2"
+  }
+ },
+ {
+  "attacker_name": "Thailand",
+  "defender_name": "Cambodia",
+  "issue": "1",
+  "pc": "2",
+  "geo": "same_region",
+  "power": "attacker_clearly",
+  "attacker": {
+   "regime": "1",
+   "age": "1",
+   "territ": "2",
+   "nuclear": "1",
+   "allycap": "2"
+  },
+  "defender": {
+   "regime": "2",
+   "age": "5",
+   "territ": "1",
+   "nuclear": "1",
+   "allycap": "2",
+   "sizedu": "2"
+  }
+ }
+]

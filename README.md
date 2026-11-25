@@ -17,6 +17,12 @@ piece of intelligence it bought to get there.
   pre-registered): log-lik -81.84 vs base rate -89.25 and power-only -87.88, Brier 0.118, AUC 0.71.
 - **What the news changes (not validated).** The agent buys recent news on Telegraph (`NEWS_SEARCH_GENERAL`, x402, test USDC), lets Jev
   re-score with the news attached, and shows how far and why the estimate moved.
+- **The agent checks what it bought.** A paid answer can be a generic LLM fallback, empty, unsourced or off-topic. Such an answer is not
+  shown to the judge model; the agent buys once more with a narrower query (still under the budget caps) and the receipt lists every
+  attempt, what was discarded and why, and what it cost (`news_check`, `src/newscheck.mjs`). Headlines from the documented "Pravda" disinformation network
+  (`news-pravda.com`) are removed before the judge model reads them, and the removal is shown; other sources are not rated.
+  The checks are mechanical, not a validated
+  measure of news quality.
 - **Receipt.** Telegraph `signal_hash` (verifiable at `/engine/v1/signal/{hash}`), x402 settlement transaction, payer, miner, price, latency,
   and the Jev cost.
 - **External benchmark (context only).** With ISO-3 codes, the app shows the latest open VIEWS forecast (Uppsala University & PRIO)
@@ -129,6 +135,11 @@ Real money spent building and validating this (as of 2026-11-20): about USD 0.12
   shift can be large (+44 and +61 pts in two runs). The UI therefore shows only direction and level
   (negligible <3, small 3-10, moderate 10-25, large >=25 pts) and the factors the news moved; it never shows a news-adjusted probability.
 - **Power balance** is entered as a 7-level choice mapped to representative ICB power-discrepancy values.
+
+## Prospective forecasts (frozen 2026-11-25)
+The holdout has been used six times, so the next fair test is the future. Forecasts for 12 state pairs (v3, v2 and base rate), with the
+resolution rule written first, are frozen in `validation/prospective/` (`PREREG_forecasts_20261125.md`, `SHA256SUMS`). Events through
+2027-12-31 are scored against UCDP; few pairs are likely to be scored, so this cannot by itself show that one model is better.
 
 ## Telegraph integration
 - Default rail: **escrow on the Ethereum Sepolia Diamond** (`TELEGRAPH_RAIL=escrow`): deposit once (`node scripts/fund-escrow.mjs`), each ask is

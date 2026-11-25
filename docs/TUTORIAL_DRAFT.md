@@ -1,141 +1,92 @@
 ---
-title: "Your agent's first paid purchase on Telegraph (x402, testnet) — and how to keep it honest"
+title: "Pay for a Telegraph ask from escrow, then prove the charge in the ledger (testnet, Node.js)"
 tags: [telegraph, x402, agents, javascript]
-note: Draft for dev.to (English). A Zenn (Japanese) version can be made from this. Disclosure line at the end is required.
+note: Published 2026-11-25 https://dev.to/a2taka-sourse/pay-for-a-telegraph-ask-from-escrow-then-prove-the-charge-in-the-ledger-testnet-nodejs-9i3 (English). A Zenn (Japanese) version can be made from this. Disclosure line at the end is required.
 ---
 
-AI agents increasingly need to *buy* things: a data point, a verification, a model answer. [Telegraph](https://docs.telegraphprotocol.com)
-is a network where an agent pays per request and gets a receipt it can prove. In this tutorial you will make your first paid Telegraph
-request from Node.js in about 10 minutes, verify it, and add the guard rails you need before letting an agent spend on its own.
-Everything runs on testnet with free test tokens. No real money.
+An agent that buys data needs two things: a payment path that works, and a way to check afterwards that it was charged what it
+should have been. [Telegraph](https://docs.telegraphprotocol.com) gives you both on testnet: you deposit once into an escrow, pay each
+ask with a signature, and every charge later appears in a public epoch ledger block. This tutorial walks through that loop in about
+15 minutes (plus a wait for the next ledger root, see step 3). No real money.
 
-I built this while making [Escalation Ledger](https://github.com/a2taka-sourse/escalation-ledger), an agent for Telegraph Hackathon
-Season II mission 05 (Conflict Intelligence). The code below is taken from that repository.
+Why escrow and not only x402 `exact`? On the devnode I hit `settlement failed` and facilitator timeouts on the per-request rails
+([#214](https://github.com/telegraphprotocol/bounties/issues/214), [#215](https://github.com/telegraphprotocol/bounties/issues/215)),
+and failed asks on those rails can still settle ([#228](https://github.com/telegraphprotocol/bounties/issues/228)). On the escrow rail
+a failed ask was not charged in my runs. The catch is that the signature has to be exactly right, so I packaged that part:
+[telegraph-escrow](https://github.com/a2taka-sourse/telegraph-escrow) (MIT, one dependency: `viem`). It was extracted from
+[Escalation Ledger](https://github.com/a2taka-sourse/escalation-ledger), my entry for mission 05 (Conflict Intelligence).
 
 ## What you need
 - Node.js 20+
-- A browser for the Circle faucet
-- 10 minutes
+- A throwaway wallet with about 0.0005 Sepolia ETH (any Sepolia faucet) for the deposit gas
+- Never a key that holds real funds
 
+## 1. Install and set a throwaway key
 ```bash
-mkdir tg-first-buy && cd tg-first-buy && npm init -y && npm pkg set type=module
-npm install @x402/fetch @x402/evm viem
+git clone https://github.com/a2taka-sourse/telegraph-escrow && cd telegraph-escrow && npm install
+echo "EVM_PRIVATE_KEY=0x<a throwaway testnet key>" > .env     # .env is already in .gitignore
+npm test                                                         # 7 offline checks, no network
 ```
 
-## 1. A throwaway testnet wallet
-Never use a key that holds real funds. Generate one and keep it in `.env` (and in `.gitignore`).
+## 2. Look before you pay (free)
+Discovery costs nothing, and an unpaid ask returns `402 Payment Required`, which is the price list.
+
+```bash
+curl https://devnode.telegraphprotocol.com/engine/v1/intents/NEWS_SEARCH_GENERAL
+curl -X POST https://devnode.telegraphprotocol.com/engine/v1/ask -H "Content-Type: application/json" \
+  -d '{"intent":"NEWS_SEARCH_GENERAL","params":{"query":"Telegraph protocol testnet"}}'
+```
+The 402 lists several ways to pay, including `escrow` on Ethereum Sepolia at $0.01.
+
+## 3. Fund the escrow
+```bash
+node bin/cli.mjs fund 5        # mints 5 test USDC, approves, deposits to the escrow Diamond on Ethereum Sepolia
+node bin/cli.mjs balance       # wait until deposit_not_yet_in_root is false
+```
+A new deposit can show as `available` while asks are still refused, until the next ledger root is published (about 1.5 hours in my
+case, [#232](https://github.com/telegraphprotocol/bounties/issues/232)). Do this step first and come back later.
+
+## 4. Ask, with a ceiling
+```bash
+node bin/cli.mjs ask '{"intent":"NEWS_SEARCH_GENERAL","params":{"query":"Telegraph protocol testnet"}}' 30000
+```
+`30000` is `max_budget_usdc` in micro-USDC: the most you authorise. The node may route to several ranked miners and bills one row per
+answer used. My real run on 2026-11-24 authorised 30,000 and was charged 10,000:
+
+```json
+{ "ok": true, "status": 200, "authorized_uusdc": 30000, "charged_uusdc": 10000,
+  "verify": [{ "epoch_id": 48, "receipt_hash": "0x2c71…d992" }] }
+```
+The client also refuses to sign anything above `maxPerCallUusdc` (default 50,000 = $0.05): your first guard rail. In code:
 
 ```js
-// new-wallet.mjs
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { writeFileSync } from "node:fs";
-const key = generatePrivateKey();
-writeFileSync(".env", `# TESTNET ONLY\nEVM_PRIVATE_KEY=${key}\n`, { mode: 0o600 });
-console.log("address:", privateKeyToAccount(key).address);
+import { ask, verifyDelivery } from "./src/index.mjs";
+const r = await ask({ intent: "NEWS_SEARCH_GENERAL", params: { query: "..." }, max_budget_usdc: 30000 },
+                    { privateKey: process.env.EVM_PRIVATE_KEY, maxPerCallUusdc: 50000 });
+if (!r.ok) console.log("not charged:", r.error);   // never throws on network or payment failure
 ```
 
-## 2. Free test USDC (no ETH needed)
-Open <https://faucet.circle.com>, choose **Base Sepolia**, paste your address. Telegraph accepts Circle's test USDC on Base Sepolia
-(`0x036CbD53842c5426634e7929541eC2318f3dCF7e`). With the x402 `exact` scheme your wallet only **signs**; the facilitator settles on chain,
-so you do not need ETH for gas.
+## 5. What the signature must look like
+This is the part that costs hours by hand; the package does it for you.
+1. Ask once without payment; the 402's `escrow` option has an `extra.message` template.
+2. Fill `{from}` with your address **in lowercase**, a **fresh nonce**, and a validity window **under 2 minutes**.
+3. Sign the filled text with `personal_sign` (EIP-191), not EIP-712.
+4. Send `X-PAYMENT: base64({ x402Version: 2, scheme: "escrow", network, payload: { signature, authorization } })`.
 
-## 3. Look before you pay (free)
-Discovery endpoints cost nothing:
-
+## 6. Verify the charge in the ledger
 ```bash
-curl https://devnode.telegraphprotocol.com/engine/v1/intents                       # canonical intents + miner counts
-curl https://devnode.telegraphprotocol.com/engine/v1/intents/NEWS_SEARCH_GENERAL   # params and result fields
+node bin/cli.mjs verify <epoch_id> <receipt_hash>     # "pending" until the epoch block is recorded
 ```
-
-Then ask without paying. A `402 Payment Required` is the expected answer: it is the price list.
-
-```bash
-curl -X POST https://devnode.telegraphprotocol.com/engine/v1/ask \
-  -H "Content-Type: application/json" \
-  -d '{"intent":"NEWS_SEARCH_GENERAL","params":{"query":"China Taiwan military tension"}}'
-```
-
-When I ran this, the body listed three ways to pay: `exact` on Base Sepolia (`eip155:84532`), `exact` on Solana devnet, and `escrow` on
-Ethereum Sepolia, each at $0.01.
-
-## 4. Pay with x402
-`@x402/fetch` wraps `fetch`, reads the 402, signs the payment and retries. `spendControls` is your first guard rail: it refuses to pay
-more than you allow per call.
-
-```js
-// buy.mjs
-import { readFileSync } from "node:fs";
-import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
-import { ExactEvmScheme } from "@x402/evm";
-import { privateKeyToAccount } from "viem/accounts";
-
-const key = readFileSync(".env", "utf8").match(/EVM_PRIVATE_KEY=(0x[0-9a-fA-F]{64})/)[1];
-const USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e", NETWORK = "eip155:84532";
-
-const pay = wrapFetchWithPaymentFromConfig(fetch, {
-  schemes: [{ network: NETWORK, client: new ExactEvmScheme(privateKeyToAccount(key)) }],
-  spendControls: { allowedAssets: [{ network: NETWORK, asset: USDC, maxAmountPerPayment: "10000" }] }, // 0.01 USDC
-});
-
-const r = await pay("https://devnode.telegraphprotocol.com/engine/v1/ask", {
-  method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ intent: "NEWS_SEARCH_GENERAL", params: { query: "China Taiwan military tension" } }),
-});
-const body = await r.json();
-const settlement = JSON.parse(Buffer.from(r.headers.get("payment-response") || "", "base64").toString() || "null");
-console.log(r.status, body.miner_name, body.cost_usd, body.signal_hash);
-console.log("settled:", settlement?.transaction, "payer:", settlement?.payer);
-console.log(body.result?.answer?.slice(0, 300));
-```
-
-## 5. Verify the receipt
-Every paid call returns a `signal_hash`. Anyone can look it up:
-
-```bash
-curl https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash>
-```
-
-It returns the signal, the payload the hash was computed over, and the paying wallet. The `payment-response` header gives you the
-settlement transaction, which you can open in a Base Sepolia explorer. Store both: they are the only handles you have on a call later.
-
-## 6. Guard rails before an agent spends on its own
-What I learned paying for intelligence on testnet (2026-11-20):
-
-| What happened | What to do |
-|---|---|
-| A request that timed out at the miner (60 s) was **still charged**. On Base Sepolia a failed request's payment is not moved to escrow (this is documented). | Reserve budget **before** each call and count it as spent once settlement succeeds, even if the answer fails. |
-| An intent with no suitable miner fell back to a generic LLM answer; `cost_usd` said 0 but the call **was** billed. | Trust the settlement, not the reported cost. |
-| One settlement failed at the facilitator (`invalid_exact_evm_transaction_failed`); an immediate retry succeeded. | Retry settlement errors once, then give up. |
-| `FACT_CHECK_GENERAL` returned a schema-shaped empty verdict. | Validate the fields you need; treat empty results as failures. |
-| Python's default `urllib` client got `403` from the signal endpoint while `curl` worked. | Send a proper `User-Agent` from scripts. |
-
-A minimal budget guard (the version in the repo also stores the ledger in Redis for hosted deployments):
-
-```js
-async function guardedBuy(budget, intent, params) {
-  await budget.reserve("telegraph", 0.01);          // throws if today's cap would be exceeded
-  const res = await buyIntent(intent, params);       // the x402 call from step 4, with one retry on settlement errors
-  if (res.settlement?.success) await budget.settle("telegraph", 0.01); // charged even if the miner failed
-  return res;
-}
-```
-
-## 7. Using what you bought — and checking it is worth anything
-In Escalation Ledger the purchased news feeds a judgement model that scores ten bargaining-theory factors (commitment problems,
-misperception, stakes...). Before trusting the output, I pre-registered a test on real data: fit on 533 historical crises up to 1989
-(International Crisis Behavior v16), then predict 216 crises from 1990-2021 without refitting.
-
-- My first engine, a game-theory model ported from a fictional-world simulation, **failed**: it predicted about 42 % war for every crisis
-  and scored worse than the base rate.
-- A simpler logistic layer on the factor scores plus power balance **passed narrowly** (log-likelihood -87.29 vs base rate -89.25 and
-  power-only -87.88), but power-only is still better on Brier score and AUC.
-
-So the app shows one validated probability and reports what the news changes only as a direction and level. If your agent buys
-intelligence, decide in advance how you will know whether it helped, and write the failure down too.
+This reads `/v1/blocks/{epoch}/deliveries/{receipt_hash}` and checks that the recorded row matches your purchase (payer, intent, amount,
+miner). Limits: the Merkle leaf encoding is not published, so the proof is returned but not recomputed locally
+([#231](https://github.com/telegraphprotocol/bounties/issues/231)). Also check the answer itself: answers from the generic LLM fallback and
+empty verdicts can still be charged ([#233](https://github.com/telegraphprotocol/bounties/issues/233),
+[#234](https://github.com/telegraphprotocol/bounties/issues/234)).
 
 ## Try it
+- Package: <https://github.com/a2taka-sourse/telegraph-escrow> — issues welcome, especially "it didn't work for me"
 - Live demo (testnet; first load can take a minute): <https://escalation-ledger.onrender.com>
-- Code and full write-up: <https://github.com/a2taka-sourse/escalation-ledger>
-- Telegraph docs: <https://docs.telegraphprotocol.com> · Hackathon missions: <https://hackathon.telegraphprotocol.com/missions>
+- App code and write-up: <https://github.com/a2taka-sourse/escalation-ledger>
+- Telegraph docs: <https://docs.telegraphprotocol.com>
 
 *Disclosure: this tutorial is part of my entry to Telegraph Hackathon Season II, which has cash prizes.*

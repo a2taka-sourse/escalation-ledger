@@ -60,3 +60,6 @@ Suggested: allow text, screenshots, demo video and tutorial; buyer introductions
    state-vs-state, recalibration on post-2021 crises, and a validated way to use news (today it is shown, not trusted).
 5. **How can someone try it?** Clone, `npm install`, get Base Sepolia test USDC from the Circle faucet and an OpenCode Zen key, run
    `node server.mjs`, open localhost:8787 and pick a preset. Maintained by the author (individual).
+
+## Tutorial
+Published 2026-11-25: https://dev.to/a2taka-sourse/pay-for-a-telegraph-ask-from-escrow-then-prove-the-charge-in-the-ledger-testnet-nodejs-9i3

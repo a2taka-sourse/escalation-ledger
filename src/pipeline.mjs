@@ -6,7 +6,7 @@ import { buildState, TRIGGR, ISSUE, PC, REGIME, AGE, TERRIT, NUCLEAR, ALLY, SIZE
 import { askJev } from "./jev.mjs";
 import { features, predictV3, MODEL_V3_INFO } from "./model.mjs";
 import { rivalryFeatures } from "./rivalry.mjs";
-import { buyIntent } from "./telegraph.mjs";
+import { buyCheckedNews } from "./newscheck.mjs";
 import { Budget, BudgetError } from "./budget.mjs";
 import { benchmark } from "./views.mjs";
 import { ucdpContext } from "./ucdp.mjs";
@@ -79,17 +79,19 @@ export async function assessSimple(input, { budget = new Budget(), saveDir = "re
   if (!attacker || !defender || !topic) throw new InputError("simple mode needs attacker_name, defender_name and topic");
   await budget.startRun();
   const key = `${attacker}|${defender}|${topic}`.toLowerCase();
-  let purchase, reused = false;
+  let checked, reused = false;
   const hit = newsCache.get(key);
-  if (hit && Date.now() - hit.at < NEWS_CACHE_MS) { purchase = hit.purchase; reused = true; }
+  if (hit && Date.now() - hit.at < NEWS_CACHE_MS) { checked = hit.checked; reused = true; }
   else {
-    purchase = await buyIntent("NEWS_SEARCH_GENERAL", { query: `${attacker} ${defender} ${topic}` }, { budget });
-    if (purchase.ok) { newsCache.set(key, { at: Date.now(), purchase }); if (newsCache.size > 300) newsCache.delete(newsCache.keys().next().value); }
+    checked = await buyCheckedNews({ attacker, defender }, [`${attacker} ${defender} ${topic}`, `${attacker} ${defender} latest news`], { budget });
+    if (checked.accepted) { newsCache.set(key, { at: Date.now(), checked }); if (newsCache.size > 300) newsCache.delete(newsCache.keys().next().value); }
   }
-  if (!purchase.ok || !purchase.result?.answer) throw new UpstreamError(`news purchase failed: ${purchase.error || "no answer"}`);
+  if (!checked.accepted) throw new UpstreamError(`no usable news after ${checked.attempts.length} purchase(s): ` +
+    checked.attempts.map(a => `[${a.reasons.join("; ")}; charged ${a.charged_usdc}${a.signal_hash ? `; signal ${a.signal_hash}` : ""}]`).join(" "));
+  const { purchase } = checked;
   const { autoCode } = await import("./autocode.mjs");
   const coding = await autoCode({ attackerName: attacker, defenderName: defender, topic, newsText: purchase.result.answer }, { budget });
-  const draft = { at: Date.now(), topic, purchase, reused, coding, iso: { attacker_iso: input.attacker_iso, defender_iso: input.defender_iso } };
+  const draft = { at: Date.now(), topic, checked, reused, coding, iso: { attacker_iso: input.attacker_iso, defender_iso: input.defender_iso } };
   const draftId = randomUUID();
   drafts.set(draftId, draft);
   if (drafts.size > 500) drafts.delete(drafts.keys().next().value);
@@ -100,6 +102,7 @@ export async function assessSimple(input, { budget = new Budget(), saveDir = "re
     auto_coding: { validated: false, jev: coding.jev, note: AUTO_NOTE, report: "validation/icb/RESULT_autocode.md" },
     news: { answer: String(purchase.result.answer).slice(0, 1200), sources: purchase.result.sources ?? null },
     telegraph_purchase: { ...purchase.receipt, reused_from_cache: reused },
+    news_check: { accepted: true, attempts: checked.attempts },
   };
 }
 
@@ -118,7 +121,7 @@ export async function confirmSimple(input, { budget = new Budget(), saveDir = "r
   };
   const confirmed = CONFIRM_FIELDS.filter(f => over[f] != null);
   const changed = CONFIRM_FIELDS.filter(f => over[f] != null && String(over[f]) !== String(base[f]));
-  const out = await assess(full, { budget, saveDir, requestId, prebought: d.purchase, skipRunCount: true });
+  const out = await assess(full, { budget, saveDir, requestId, prebought: d.checked, skipRunCount: true });
   out.mode = "simple";
   out.topic = d.topic;
   out.auto_coding = { validated: false, codes: full, auto_codes: base, confidence: d.coding.confidence, jev: d.coding.jev,
@@ -153,9 +156,10 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
   const base = predictV3({ ...features(baseJev.runs, coded.powdis), ...(riv.x || {}) });
 
   // (2) news-adjusted estimate: same text + intelligence bought on Telegraph
-  const purchase = prebought ?? await buyIntent("NEWS_SEARCH_GENERAL", { query: news_query }, { budget });
+  const checked = prebought ?? await buyCheckedNews(names, [news_query, `${names.attacker} ${names.defender} latest news`], { budget });
+  const { purchase } = checked;
   let adjusted = null;
-  if (purchase.ok && purchase.result?.answer) {
+  if (checked.accepted) {
     const newsState = { ...baseState, recent_news: String(purchase.result.answer).slice(0, 4000),
       note: "Country names and years are withheld in the coded part. Recent news about the real parties is appended. No outcome is given." };
     const newsJev = await jevRuns(newsState, budget);
@@ -181,9 +185,10 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
         : { matched: false, note: "state name not found in the ICB/COW list: rivalry features set to the training average" } },
     external_benchmark: views,
     ucdp_context: ucdpContext(names.attacker, names.defender),
-    news_adjusted: adjusted ?? { unavailable: true, reason: purchase.error || "no news answer", validated: false },
+    news_adjusted: adjusted ?? { unavailable: true, reason: `no usable news: ${checked.attempts.at(-1).reasons.join("; ")}`, validated: false },
     telegraph_purchase: purchase.receipt,
-    cost: { telegraph_test_usdc: purchase.receipt.rail === "escrow" ? (purchase.receipt.charged_usdc || 0) : (purchase.receipt.settlement_tx ? 0.01 : 0),
+    news_check: { accepted: checked.accepted, attempts: checked.attempts },
+    cost: { telegraph_test_usdc: Number(checked.attempts.reduce((s, a) => s + (a.charged_usdc || 0), 0).toFixed(6)),
       jev_usd: baseJev.cost_usd + (adjusted?.jev_cost_usd || 0) },
     model: MODEL_V3_INFO, validation: VALIDATION,
     disclaimer: "Research prototype on Telegraph testnet. Not a forecast service; probabilities are model outputs with the limits stated in `validation`.",
