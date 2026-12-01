@@ -9,8 +9,11 @@ import { Budget } from "./src/budget.mjs";
 import { MODEL_V3_INFO } from "./src/model.mjs";
 import * as C from "./src/codes.mjs";
 import { payerAddress, NETWORK } from "./src/telegraph.mjs";
+import { loadCases, probeOracle, ORACLE_CHALLENGES, PlayLedger, PlayInputError } from "./src/play.mjs";
 
 const budget = new Budget();
+const playLedger = new PlayLedger();
+const PLAY_CASES = loadCases();
 const PORT = Number(process.env.PORT || 8787);
 let busy = 0;
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);
@@ -49,6 +52,27 @@ createServer(async (req, res) => {
   };
   try {
     if (req.method === "GET" && url.pathname === "/") return send(200, readFileSync("public/index.html", "utf8"), "text/html; charset=utf-8");
+    if (req.method === "GET" && url.pathname === "/play.js") return send(200, readFileSync("public/play.js", "utf8"), "application/javascript; charset=utf-8");
+    if (req.method === "GET" && url.pathname === "/api/play/init")
+      return send(200, { cases: PLAY_CASES, challenges: ORACLE_CHALLENGES, ledger: await playLedger.status() });
+    if (req.method === "POST" && url.pathname === "/api/play/event") {
+      const b = await body(req);
+      const r = await playLedger.recordEvent(b);
+      meta.play_game = b.game; meta.play_event = b.event || "play";
+      return send(200, { ok: true, ...r });
+    }
+    if (req.method === "POST" && url.pathname === "/api/play/oracle") {
+      const b = await body(req);
+      const out = probeOracle(b.levers);
+      await playLedger.recordEvent({ game: "oracle" });
+      meta.play_game = "oracle";
+      return send(200, { ...out, probe_id: id });
+    }
+    if (req.method === "POST" && url.pathname === "/api/play/sign") {
+      const record = await playLedger.sign(await body(req));
+      meta.play_signed = record.record_hash;
+      return send(200, { ok: true, record, ledger: await playLedger.status() });
+    }
     if (req.method === "GET" && url.pathname === "/api/options") {
       const { TRIGGR, ISSUE, PC, REGIME, AGE, TERRIT, NUCLEAR, ALLY, SIZEDU, POWER, GEO } = C;
       return send(200, { TRIGGR, ISSUE, PC, REGIME, AGE, TERRIT, NUCLEAR, ALLY, SIZEDU, POWER: Object.keys(POWER), GEO: Object.keys(GEO) });
@@ -88,7 +112,7 @@ createServer(async (req, res) => {
     }
     return send(404, { error: "not found", request_id: id });
   } catch (e) {
-    if (e instanceof InputError) { meta.kind = "input"; return send(400, { error: e.message, request_id: id }); }
+    if (e instanceof InputError || e instanceof PlayInputError) { meta.kind = "input"; return send(400, { error: e.message, request_id: id }); }
     if (e instanceof BudgetError) { meta.kind = e.kind; return send(429, { error: e.message, kind: e.kind, request_id: id }); }
     if (e instanceof UpstreamError) { meta.kind = "upstream"; return send(502, { error: e.message, request_id: id }); }
     meta.kind = "upstream"; meta.detail = String(e.message).slice(0, 200);

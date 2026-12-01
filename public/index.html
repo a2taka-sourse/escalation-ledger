@@ -62,19 +62,49 @@
   .scale b { position:absolute; bottom:100%; margin-bottom:8px; width:2px; height:12px; background:var(--muted); }
   .scale b span { position:absolute; bottom:12px; left:-2px; white-space:nowrap; font:400 13px var(--body); color:var(--muted); }
   .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
-  .hero .chips { display:flex; gap:0 28px; flex-wrap:wrap; margin:14px 0 6px; font:700 20px var(--head); }
-  @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } h1 { font-size:36px; } .hero .big { font-size:68px; } }
-  @media (prefers-reduced-motion: no-preference) { .scale i { animation:rise .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes rise { from { left:0 } } }
-  *, *::before, *::after { font-size:16px !important; }
+  .hero .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 8px; }
+  .pill { display:inline-block; padding:4px 10px; font:700 15px/1.2 var(--head); border-radius:2px; background:#e8eef3; color:var(--fg); }
+  .pill.ok { background:#dff2ef; color:var(--ok); }
+  .pill.warn { background:#f8efd8; color:var(--warn); }
+  .pill.accent { background:#f6dfe5; color:var(--accent); }
+  .receipt-strip { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:12px 0 8px; padding:8px 10px; background:#eef3f7; border-left:3px solid var(--fg); font-size:13px; }
+  .hdr { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 -16px 16px; padding:20px 16px 14px; background:var(--fg); color:var(--sheet); box-shadow:0 0 0 100vmax var(--fg); clip-path:inset(0 -100vmax); }
+  .hdr h1 { margin:0; padding:0; box-shadow:none; clip-path:none; font:700 42px/1 var(--head); }
+  .hdr-meta { display:flex; align-items:center; gap:10px; font-size:13px; color:#c3d2e0; }
+  .hdr-badge { background:rgba(255,255,255,.12); color:#fff; padding:2px 8px; border-radius:2px; font:700 13px var(--head); letter-spacing:.03em; }
+  .q-pair { display:grid; grid-template-columns:1fr 44px 1fr; gap:8px; align-items:center; }
+  .q-pair button { margin:0; padding:8px 0; height:48px; }
+  .q-btns { display:grid; grid-template-columns:auto 1fr 1fr; gap:8px; align-items:center; margin-top:12px; }
+  .q-btns button { margin-top:0; }
+  .q-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .q-chip { margin:0; padding:5px 10px; font:600 13px/1.2 var(--body); border:1px solid var(--line); background:#fff; color:var(--fg); border-radius:2px; }
+  .q-chip:hover { border-color:var(--accent); color:var(--accent); background:#fff; }
+  .legend { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:4px 0 6px; }
+  body.playview #s, body.playview #full, body.playview #out, body.playview .quick, body.playview .hero { display:none; }
+  body:not(.playview) #play-root { display:none; }
   body:not(.quickview) .hero { display:none; }
+  .play-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .play-tabs button { margin:0; padding:8px 14px; font:700 16px/1.1 var(--head); }
+  .sweeper-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; max-width:420px; margin:12px 0; }
+  .sw-tile { margin:0; padding:10px 6px; min-height:74px; border:2px solid var(--fg); background:#fff; color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font:600 13px/1.2 var(--body); cursor:pointer; border-radius:2px; }
+  .sw-tile:hover { border-color:var(--accent); background:#fbfcfd; color:var(--fg); }
+  .sw-tile.open { background:#eef3f7; border-color:var(--line); cursor:default; }
+  .sw-tile.mine { background:#f6dfe5; border-color:var(--accent); color:var(--accent); }
+  .sw-tile.flag { background:#f8efd8; border-color:var(--warn); color:var(--warn); }
+  .sw-num { font:700 28px/1 var(--head); color:var(--fg); }
+  .sig-pad { border:1px solid var(--line); border-bottom:2px solid var(--fg); background:#fff; touch-action:none; cursor:crosshair; display:block; max-width:100%; }
+  @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } .hdr h1 { font-size:34px; } .hero .big { font-size:56px; } .p { font-size:40px; } }
+  @media (prefers-reduced-motion: no-preference) { .scale i { animation:rise .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes rise { from { left:0 } } }
   @media (max-width:600px) {
     main { padding:0 12px 48px; }
-    h1 { margin:0 -12px 12px; padding:16px 12px; }
-    .views button { flex:1; padding:12px 6px; }
-    .quick .row { flex-direction:column; align-items:stretch; }
-    .quick select { flex:none; width:100%; min-height:48px; }
-    .quick button, #s button, #f button, #cf button { width:100%; min-height:48px; margin-top:8px; }
-    #qswap { width:100%; }
+    .hdr { margin:0 -12px 12px; padding:16px 12px 12px; }
+    .views button { flex:1; padding:12px 6px; font-size:16px; }
+    .q-pair { grid-template-columns:1fr 42px 1fr; }
+    .quick select { font-size:20px; padding:8px; min-height:46px; width:100%; }
+    .q-btns { grid-template-columns:1fr 1fr; }
+    #qgo { grid-column:1 / -1; width:100%; min-height:48px; }
+    #qflash, #qboth { width:100%; min-height:44px; font-size:15px; }
+    #s button, #f button, #cf button { width:100%; min-height:48px; margin-top:8px; }
     .card, .hero { padding:14px 12px; }
     .grid, .cards { grid-template-columns:minmax(0,1fr); }
     .bar { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto !important; }
@@ -84,23 +114,40 @@
 </head>
 <body>
 <main>
-  <h1>Escalation Ledger</h1>
+  <div class="hdr">
+    <h1>Escalation Ledger</h1>
+    <div class="hdr-meta">
+      <span>Conflict Intelligence · Telegraph Testnet</span>
+      <span id="play-count" class="hdr-badge" style="display:none"></span>
+    </div>
+  </div>
 
   <div class="views" role="group" aria-label="View">
     <button type="button" id="vq" aria-pressed="false">Quick</button>
-    <button type="button" id="vd" aria-pressed="true">Detailed, with receipts</button>
+    <button type="button" id="vp" aria-pressed="false">Play</button>
+    <button type="button" id="vd" aria-pressed="true">Detailed &amp; Receipts</button>
   </div>
 
   <div class="card quick">
     <h2>Will it become a war?</h2>
-    <div class="row"><select id="qa" aria-label="Who acted"></select><button type="button" class="alt" id="qswap" title="Swap the two states" aria-label="Swap the two states" style="margin:0;padding:8px 14px">&#8644;</button><select id="qd" aria-label="Who is threatened"></select></div>
-    <div class="row">
+    <div class="q-pair"><select id="qa" aria-label="Who acted"></select><button type="button" class="alt" id="qswap" title="Swap the two states" aria-label="Swap the two states">&#8644;</button><select id="qd" aria-label="Who is threatened"></select></div>
+    <div class="q-btns">
       <button type="button" id="qgo">Check</button>
       <button type="button" class="alt" id="qflash">Random flashpoint</button>
       <button type="button" class="alt" id="qboth">Random both</button>
     </div>
-    <div id="qmsg" class="muted" role="status"></div>
+    <div class="q-chips" aria-label="Quick presets">
+      <button type="button" class="q-chip" data-pair="China|Taiwan">China → Taiwan</button>
+      <button type="button" class="q-chip" data-pair="Russia|Ukraine">Russia → Ukraine</button>
+      <button type="button" class="q-chip" data-pair="Israel|Iran">Israel → Iran</button>
+      <button type="button" class="q-chip" data-pair="Ethiopia|Eritrea">Ethiopia → Eritrea</button>
+      <button type="button" class="q-chip" data-pair="Venezuela|Guyana">Venezuela → Guyana</button>
+    </div>
+    <div id="qmsg" class="muted" role="status" style="margin-top:8px"></div>
+    <div class="muted" style="margin-top:10px;border-top:1px solid #dde6ee;padding-top:8px">Want a 20-second tutorial game powered by the same model? <a href="#play" onclick="setView('play');return false">Open Play →</a></div>
   </div>
+
+  <div id="play-root" class="play-wrap"></div>
 
   <form id="s" class="card" style="margin-bottom:16px">
     <div class="tag">simple mode</div>
@@ -182,17 +229,23 @@ function quickRun() {
   $("#s").requestSubmit();
 }
 // Switching views only changes what is visible: a request in flight keeps running and nothing is reloaded or bought again.
-function setView(quick) {
-  document.body.classList.toggle("quickview", quick);
-  $("#vq").setAttribute("aria-pressed", String(quick));
-  $("#vd").setAttribute("aria-pressed", String(!quick));
-  history.replaceState(null, "", quick ? "#quick" : location.pathname);
+function setView(mode) {
+  const m = mode === true ? "quick" : mode === false ? "detail" : (mode || "detail");
+  document.body.classList.toggle("quickview", m === "quick");
+  document.body.classList.toggle("playview", m === "play");
+  $("#vq").setAttribute("aria-pressed", String(m === "quick"));
+  $("#vp").setAttribute("aria-pressed", String(m === "play"));
+  $("#vd").setAttribute("aria-pressed", String(m === "detail"));
+  history.replaceState(null, "", m === "quick" ? "#quick" : m === "play" ? "#play" : location.pathname);
+  if (m === "play" && window.initPlayTab) window.initPlayTab();
 }
 function quickInit() {
-  $("#vq").onclick = () => setView(true);
-  $("#vd").onclick = () => setView(false);
+  $("#vq").onclick = () => setView("quick");
+  $("#vp").onclick = () => setView("play");
+  $("#vd").onclick = () => setView("detail");
   $("#qswap").onclick = () => { const a = $("#qa").value; $("#qa").value = $("#qd").value; $("#qd").value = a; };
-  setView(location.hash === "#quick");
+  const h = location.hash;
+  setView(h === "#quick" ? "quick" : h === "#play" ? "play" : "detail");
   const opts = STATES.map(n => `<option>${n}</option>`).join("");
   $("#qa").innerHTML = opts; $("#qd").innerHTML = opts;
   $("#qa").value = "China"; $("#qd").value = "Taiwan";
@@ -203,16 +256,26 @@ function quickInit() {
     $("#qmsg").textContent = "Random pairs may have no usable news; then the app says so (rejected purchases are still reported).";
     quickRun();
   };
+  document.querySelectorAll(".q-chip").forEach(btn => {
+    btn.onclick = () => { const [a, d] = btn.dataset.pair.split("|"); $("#qa").value = a; $("#qd").value = d; quickRun(); };
+  });
 }
 function hero(r) {
-  const adj = r.news_adjusted, c = r.cross_check;
+  const adj = r.news_adjusted, c = r.cross_check, tp = r.telegraph_purchase || {};
   const news = adj.unavailable ? "news: unavailable" : `news: ${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${adj.shift.level} (not validated)`;
+  const newsCls = adj.unavailable ? "warn" : (adj.shift.direction === "up" ? "accent" : "ok");
   const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
+  const checkCls = c?.status === "bought" ? (c.agreement === "supports" ? "ok" : "warn") : "";
+  const totalUsdc = r.cost?.telegraph_test_usdc ?? tp.charged_usdc ?? 0;
+  const intents = c?.status === "bought" ? "News + Fact Check" : "News";
+  const verify = tp.verify_url ? `<a href="${esc(tp.verify_url)}" target="_blank" rel="noopener">Verify signal ↗</a>` : "";
   return `<div class="card hero"><div class="pair">${esc(r.parties.attacker)} → ${esc(r.parties.defender)}</div>
     <div class="big">${pct(r.base.p_war)}</div><div>chance this crisis becomes a full-scale war</div>
     <div class="scale"><b style="left:19.3%"><span>average 19%</span></b><i style="left:${(100 * r.base.p_war).toFixed(1)}%"></i></div>
-    <div class="chips"><span>${esc(news)}</span><span>${esc(check)}</span></div>
-    <a href="#" onclick="setView(false);return false">Details</a></div>`;
+    <div class="ends"><span>0%</span><span>100%</span></div>
+    <div class="chips"><span class="pill ${newsCls}">${esc(news)}</span><span class="pill ${checkCls}">${esc(check)}</span></div>
+    <div class="receipt-strip"><span><b>Telegraph (${esc(tp.rail || "x402")})</b> · ${esc(intents)} · $${Number(totalUsdc).toFixed(2)} test USDC</span><span>${verify} · <a href="#" onclick="setView('detail');return false">Full receipt →</a></span></div>
+  </div>`;
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = p => (100 * p).toFixed(1) + "%";
@@ -326,6 +389,7 @@ function editCodes() {
 }
 function render(r) {
   const tp = r.telegraph_purchase, adj = r.news_adjusted;
+  if (tp?.signal_hash) window.__lastSignalHash = tp.signal_hash;
   $("#out").innerHTML = `
   ${hero(r)}
   <div class="cards">
@@ -333,7 +397,7 @@ function render(r) {
       <div class="p">${pct(r.base.p_war)}</div>
       ${r.base.rivalry ? (r.base.rivalry.matched === false ? `<div class="warn mono">${esc(r.base.rivalry.note)}</div>`
         : `<div class="mono">record (ICB to ${r.base.rivalry.data_until}): ${r.base.rivalry.pair_crises} past crises between them, ${r.base.rivalry.pair_wars} became wars · defender ${r.base.rivalry.defender_crises} crises, ${r.base.rivalry.defender_wars} wars</div>`) : ""}
-      <h4>Why (log-odds contributions)</h4>${bars(r.base.contributions)}
+      <h4>Why (log-odds contributions)</h4><div class="legend"><span>← lowers war risk</span><span>raises war risk →</span></div>${bars(r.base.contributions)}
     </div>
     <div class="card"><div class="tag warn">what the news changes · not validated</div>
       ${adj.unavailable ? `<div class="p muted">—</div><div class="muted">Telegraph purchase failed: ${esc(adj.reason)}. The base estimate stands.</div>` : `
@@ -415,5 +479,6 @@ $("#s").onsubmit = async e => {
 quickInit();
 init();
 </script>
+<script src="/play.js" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 node_modules/
 receipts/raw/
 budget-ledger.json
+play-ledger.json
 data/icb_raw/
 receipts/runs/
 scripts/mirror.sh
