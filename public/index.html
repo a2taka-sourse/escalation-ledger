@@ -4,60 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Escalation Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f6f5f1; --fg:#1d1d1b; --muted:#6b6a64; --card:#fff; --line:#dedcd4; --accent:#9b2c1f; --ok:#2f6b3a; --warn:#8a6d1a; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141413; --fg:#ecebe6; --muted:#a3a29a; --card:#1e1e1c; --line:#33322e; --accent:#e0715f; --ok:#7fbf8a; --warn:#d8b65a; } }
+  :root { color-scheme:light; --bg:#e5ebf0; --sheet:#fbfcfd; --fg:#15263b; --muted:#51647a; --line:#b7c7d6; --accent:#b0123c; --ok:#0d6b60; --warn:#8a5a00;
+          --head:"Barlow Condensed", "Arial Narrow", sans-serif; --body:"Source Sans 3", system-ui, sans-serif; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:980px; margin:0 auto; padding:24px 16px 64px; }
-  h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 var(--body); font-variant-numeric:tabular-nums; }
+  main { max-width:960px; margin:0 auto; padding:0 16px 64px; }
+  h1 { font:700 44px/1 var(--head); margin:0 -16px; padding:28px 16px 10px; background:var(--fg); color:var(--sheet); box-shadow:0 0 0 100vmax var(--fg); clip-path:inset(0 -100vmax); }
+  .sub { margin:0 -16px 20px; padding:0 16px 20px; background:var(--fg); color:#c3d2e0; box-shadow:0 0 0 100vmax var(--fg); clip-path:inset(0 -100vmax); }
+  h4 { font:700 20px/1.2 var(--head); margin:18px 0 8px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
-  fieldset { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:12px; margin:0; }
-  legend { font-weight:600; padding:0 4px; }
-  label { display:block; font-size:13px; color:var(--muted); margin-top:8px; }
-  select, input { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; }
-  button { margin-top:16px; padding:10px 18px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  fieldset { border:0; border-top:3px solid var(--fg); background:var(--sheet); padding:12px; margin:0; min-width:0; }
+  legend { font:700 20px var(--head); padding:0 4px 0 0; }
+  label { display:block; font-size:14px; color:var(--muted); margin-top:8px; }
+  select, input { width:100%; padding:8px 10px; border:1px solid var(--line); border-bottom:2px solid var(--fg); border-radius:0; background:#fff; color:var(--fg); font:inherit; }
+  button { margin-top:16px; padding:10px 20px; border:2px solid var(--fg); border-radius:3px; background:var(--fg); color:#fff; font:700 18px/1.2 var(--head); cursor:pointer; }
+  button:hover { background:var(--accent); border-color:var(--accent); }
   button[disabled] { opacity:.5; cursor:wait; }
+  button.alt { background:transparent; color:var(--fg); }
+  button.alt:hover { color:#fff; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  details > summary { cursor:pointer; margin:8px 0; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-top:20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; }
-  .p { font-size:40px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid currentColor; }
-  .ok { color:var(--ok); } .warn { color:var(--warn); } .muted { color:var(--muted); font-size:13px; }
-  .bar { display:grid; grid-template-columns:200px 1fr 56px; gap:8px; align-items:center; font-size:13px; margin:3px 0; }
-  .track { position:relative; height:10px; background:var(--bg); border-radius:3px; }
-  .fill { position:absolute; top:0; height:10px; border-radius:3px; }
-  .mid { position:absolute; left:50%; top:-2px; width:1px; height:14px; background:var(--line); }
-  code, .mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; word-break:break-all; }
-  pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; font-size:12px; max-height:220px; overflow:auto; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-top:20px; }
+  .card { background:var(--sheet); border-top:3px solid var(--fg); padding:16px; }
+  .p { font:700 56px/1 var(--head); margin:6px 0; }
+  .tag { font:700 20px/1.2 var(--head); }
+  .tag::first-letter { text-transform:uppercase; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .muted { color:var(--muted); font-size:14px; }
+  .bar { display:grid; grid-template-columns:200px 1fr 56px; gap:8px; align-items:center; font-size:14px; padding:3px 0; border-bottom:1px solid #dde6ee; }
+  .track { position:relative; height:10px; background:#e8eef3; }
+  .fill { position:absolute; top:0; height:10px; }
+  .mid { position:absolute; left:50%; top:-3px; width:1px; height:16px; background:var(--fg); }
+  code, .mono { font-size:13px; overflow-wrap:anywhere; }
+  .mono button { margin-top:4px; font-size:14px; padding:3px 10px; }
+  pre { white-space:pre-wrap; background:#eef3f7; padding:8px; font-size:12px; max-height:220px; overflow:auto; }
   a { color:var(--accent); }
-  .quick, .hero { text-align:center; margin-bottom:16px; }
-  .quick h2 { margin:0 0 8px; font-size:20px; }
-  .quick .row { justify-content:center; }
-  .quick select { width:auto; min-width:150px; font-size:18px; padding:10px; }
-  .quick button { margin-top:12px; font-size:16px; }
-  .quick button.alt { background:transparent; color:var(--accent); border:2px solid var(--accent); }
-  .views { display:flex; gap:6px; justify-content:center; margin:0 0 14px; }
-  .views button { margin:0; padding:6px 22px; background:transparent; color:var(--muted); border:1px solid var(--line); }
-  .views button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .views { display:flex; margin:0 0 16px; border-bottom:2px solid var(--fg); }
+  .views button { margin:0; border:0; border-radius:0; background:transparent; color:var(--muted); }
+  .views button:hover { color:var(--accent); }
+  .views button[aria-pressed="true"] { background:var(--fg); color:#fff; }
   body.quickview #s, body.quickview #full, body.quickview #out > :not(.hero):not(form) { display:none; }
   body:not(.quickview) .quick { display:none; }
-  .hero { margin-top:16px; padding:22px 14px; }
-  .hero .pair { font-size:24px; font-weight:700; }
-  .hero .big { font-size:72px; line-height:1.1; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
-  .hero .chips { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; font-size:17px; }
-  .hero .chips span { border:1px solid var(--line); border-radius:99px; padding:4px 14px; }
-  @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } }
+  .quick, .hero { margin-bottom:16px; }
+  .quick h2 { margin:0 0 12px; font:700 34px/1.1 var(--head); }
+  .quick select { width:auto; flex:1 1 170px; font:700 28px var(--head); padding:10px; }
+  .quick button { margin-top:12px; }
+  #qgo { background:var(--accent); border-color:var(--accent); padding-inline:36px; }
+  .hero { margin-top:16px; padding:22px 20px; }
+  .hero .pair { font:700 32px/1.1 var(--head); }
+  .hero .big { font:700 88px/1 var(--head); color:var(--accent); }
+  .scale { position:relative; height:22px; margin:34px 0 4px; background:linear-gradient(90deg,#cfdbe5,#8c3050); }
+  .scale i { position:absolute; top:-8px; bottom:-8px; width:6px; margin-left:-3px; background:var(--fg); }
+  .scale b { position:absolute; bottom:100%; margin-bottom:8px; width:2px; height:12px; background:var(--muted); }
+  .scale b span { position:absolute; bottom:12px; left:-2px; white-space:nowrap; font:400 13px var(--body); color:var(--muted); }
+  .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .hero .chips { display:flex; gap:0 28px; flex-wrap:wrap; margin:14px 0 6px; font:700 20px var(--head); }
+  @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } h1 { font-size:36px; } .hero .big { font-size:68px; } }
+  @media (prefers-reduced-motion: no-preference) { .scale i { animation:rise .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes rise { from { left:0 } } }
+  *, *::before, *::after { font-size:16px !important; }
+  body:not(.quickview) .hero { display:none; }
 </style>
 </head>
 <body>
 <main>
   <h1>Escalation Ledger</h1>
-  <p class="sub">Probability that a crisis ends in full-scale war, with every bought input on the receipt. Built on Telegraph (testnet). First request after idle may take ~1 min (free hosting).</p>
 
   <div class="views" role="group" aria-label="View">
-    <button type="button" id="vq" aria-pressed="false">&#9889; Quick</button>
-    <button type="button" id="vd" aria-pressed="true">&#128203; Detailed (receipts)</button>
+    <button type="button" id="vq" aria-pressed="false">Quick</button>
+    <button type="button" id="vd" aria-pressed="true">Detailed, with receipts</button>
   </div>
 
   <div class="card quick">
@@ -65,15 +83,14 @@
     <div class="row"><select id="qa" aria-label="Who acted"></select><button type="button" class="alt" id="qswap" title="Swap the two states" aria-label="Swap the two states" style="margin:0;padding:8px 14px">&#8644;</button><select id="qd" aria-label="Who is threatened"></select></div>
     <div class="row">
       <button type="button" id="qgo">Check</button>
-      <button type="button" class="alt" id="qflash">&#127922; Random flashpoint</button>
-      <button type="button" class="alt" id="qboth">&#127922; Random both</button>
+      <button type="button" class="alt" id="qflash">Random flashpoint</button>
+      <button type="button" class="alt" id="qboth">Random both</button>
     </div>
-    <div class="muted" id="qmsg">1. Pick or roll &rarr; 2. Confirm three facts &rarr; 3. Get the number. Buys real intelligence on the Telegraph testnet (~20-40 s).</div>
+    <div id="qmsg" class="muted" role="status"></div>
   </div>
 
   <form id="s" class="card" style="margin-bottom:16px">
     <div class="tag">simple mode</div>
-    <p class="muted" style="margin:6px 0 0">Name two states and today's topic. The agent buys the news on Telegraph, Jev fills in the crisis codes, and the validated model does the rest. You can check and edit the codes afterwards.</p>
     <div class="grid" style="margin-top:4px">
       <label>Attacker (state that acted)<input name="attacker_name" placeholder="e.g. China" required></label>
       <label>Defender (state that feels threatened)<input name="defender_name" placeholder="e.g. Taiwan" required></label>
@@ -180,8 +197,9 @@ function hero(r) {
   const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
   return `<div class="card hero"><div class="pair">${esc(r.parties.attacker)} → ${esc(r.parties.defender)}</div>
     <div class="big">${pct(r.base.p_war)}</div><div>chance this crisis becomes a full-scale war</div>
+    <div class="scale"><b style="left:19.3%"><span>average 19%</span></b><i style="left:${(100 * r.base.p_war).toFixed(1)}%"></i></div>
     <div class="chips"><span>${esc(news)}</span><span>${esc(check)}</span></div>
-    <div class="muted">Research prototype, not a forecast. <a href="#" onclick="setView(false);return false">See the receipts and how it was computed</a></div></div>`;
+    <a href="#" onclick="setView(false);return false">Details</a></div>`;
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = p => (100 * p).toFixed(1) + "%";
@@ -249,8 +267,7 @@ function ucdpCard(u) {
 }
 function newsCheck(c) {
   if (!c) return "";
-  return `<div class="mono">news check: ${c.attempts.map((a, i) => `purchase ${i + 1} <b>${a.accepted ? "used" : "discarded"}</b>${a.accepted ? "" : ` (${esc(a.reasons.join("; "))})`}${a.excluded_domains?.length ? ` · removed headlines from ${esc(a.excluded_domains.join(", "))}` : ""} · charged ${esc(a.charged_usdc)}`).join(" → ")}</div>
-    <div class="muted">Mechanical checks (LLM fallback, empty, no sources, a party not named); not a measure of news quality.</div>`;
+  return `<div class="mono">news check: ${c.attempts.map((a, i) => `purchase ${i + 1} <b>${a.accepted ? "used" : "discarded"}</b>${a.accepted ? "" : ` (${esc(a.reasons.join("; "))})`}${a.excluded_domains?.length ? ` · removed headlines from ${esc(a.excluded_domains.join(", "))}` : ""} · charged ${esc(a.charged_usdc)}`).join(" → ")}</div>`;
 }
 function crossCard(c) {
   if (!c) return "";
@@ -258,8 +275,7 @@ function crossCard(c) {
   return `<div class="card" style="margin-top:12px"><div class="tag ${c.agreement === "supports" ? "ok" : "warn"}">second source · fact check: ${esc(c.agreement)}</div>
     <p>Headline from the bought news (${esc(c.headline_from)}): <b>${esc(c.claim)}</b></p>
     <p class="muted">Fact-check miner ${esc(c.miner)} says: ${esc(c.miner_verdict ?? "no verdict")}. ${esc(c.miner_reasoning || "")}</p>
-    ${c.miner_sources.length ? `<div class="muted">Sources named by the miner (not checked by this app): ${esc(c.miner_sources.join("; "))}</div>` : ""}
-    <div class="muted">One headline only. Shown next to the estimates; it does not change them.</div>
+    ${c.miner_sources.length ? `<div class="muted">Sources named by the miner (unchecked): ${esc(c.miner_sources.join("; "))}</div>` : ""}
     ${receipt(c.receipt)}</div>`;
 }
 function receipt(tp) {
@@ -269,8 +285,7 @@ function receipt(tp) {
   if (tp.rail === "escrow") return head + `
     <div class="mono">paid from escrow on the Diamond ${esc(tp.diamond)} (${esc(tp.network)}): authorised ${tp.authorized_usdc} · charged ${tp.charged_usdc} test USDC · payer ${esc(tp.payer)}</div>
     ${(tp.miners || []).map((m, i) => `<div class="mono">miner ${esc(m.miner)} · ${m.usdc} USDC · epoch ${esc(m.epoch_id)} · receipt ${link(tp.ledger_proof_urls?.[i], m.receipt_hash)}
-      <button type="button" onclick="checkLedger(this, ${Number(m.epoch_id)}, '${esc(m.receipt_hash)}', ${Number(m.usdc)}, '${esc(tp.intent)}')">check ledger</button></div>`).join("")}
-    <div class="muted">Ledger proof links work once the epoch's block is recorded (up to about an hour on testnet). Failed calls are never billed on this rail.</div>`;
+      <button type="button" onclick="checkLedger(this, ${Number(m.epoch_id)}, '${esc(m.receipt_hash)}', ${Number(m.usdc)}, '${esc(tp.intent)}')">check ledger</button></div>`).join("")}`;
   return head + `<div class="mono">miner ${esc(tp.miner)} · cost ${esc(tp.cost_usd)} test USDC${tp.retried ? " · retried once" : ""} · settlement tx ${link(tp.settlement_tx ? `https://sepolia.basescan.org/tx/${tp.settlement_tx}` : null, tp.settlement_tx)} · payer ${esc(tp.payer)}</div>`;
 }
 let lastCodes = null;
@@ -303,7 +318,6 @@ function render(r) {
   <div class="cards">
     <div class="card"><div class="tag ok">validated base estimate</div>
       <div class="p">${pct(r.base.p_war)}</div>
-      <div class="muted">P(full-scale war) from the coded situation and the two states' crisis record. Jev ×3 (${esc(r.base.jev_models.join(", "))}).</div>
       ${r.base.rivalry ? (r.base.rivalry.matched === false ? `<div class="warn mono">${esc(r.base.rivalry.note)}</div>`
         : `<div class="mono">record (ICB to ${r.base.rivalry.data_until}): ${r.base.rivalry.pair_crises} past crises between them, ${r.base.rivalry.pair_wars} became wars · defender ${r.base.rivalry.defender_crises} crises, ${r.base.rivalry.defender_wars} wars</div>`) : ""}
       <h4>Why (log-odds contributions)</h4>${bars(r.base.contributions)}
@@ -311,9 +325,6 @@ function render(r) {
     <div class="card"><div class="tag warn">what the news changes · not validated</div>
       ${adj.unavailable ? `<div class="p muted">—</div><div class="muted">Telegraph purchase failed: ${esc(adj.reason)}. The base estimate stands.</div>` : `
       <div class="p">${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${esc(adj.shift.level)}</div>
-      <div class="muted">${adj.shift.direction === "none" ? "Reading the news bought on Telegraph barely moves Jev's assessment."
-        : `Reading the news bought on Telegraph pushes Jev's assessment <b>${adj.shift.direction}</b> (${esc(adj.shift.level)} shift; bands: ${esc(adj.shift.bands_pts)} pts).`}
-        No number is shown on purpose: news is a different input from what the model was validated on.</div>
       <h4>Moved most by the news</h4>
       ${adj.moved_by.map(m => `<div class="bar"><span>${esc(m.label)}</span><span class="muted">${m.change > 0 ? "toward war" : "away from war"}</span><span class="mono">${m.change > 0 ? "+" : ""}${m.change.toFixed(2)}</span></div>`).join("")}
       ${adj.sources ? `<details><summary class="muted">News sources (as returned by the miner)</summary><pre>${esc(JSON.stringify(adj.sources, null, 1))}</pre></details>` : ""}`}
@@ -326,7 +337,7 @@ function render(r) {
   <div class="card" style="margin-top:12px"><h4 style="margin-top:0">Receipt</h4>${newsCheck(r.news_check)}${receipt(tp)}
     <div class="mono">Jev cost $${r.cost.jev_usd.toFixed(6)} · total latency ${r.latency_ms} ms · request ${esc(r.request_id || "")}</div>
   </div>
-  <div class="card" style="margin-top:12px"><h4 style="margin-top:0">How far to trust this</h4><p class="muted">${esc(r.validation.summary)}</p>
+  <div class="card" style="margin-top:12px"><details><summary>How far to trust this</summary><p>${esc(r.validation.summary)}</p></details>
     <p class="muted">${esc(r.disclaimer)}</p>
     <details><summary class="muted">Exact text Jev judged (base)</summary><pre>${esc(JSON.stringify(r.base.state, null, 1))}</pre></details>
   </div>`;
@@ -348,8 +359,6 @@ function confirmCard(d) {
   const c = d.codes, conf = d.confidence;
   const flag = k => conf[k] != null && conf[k] < 0.5 ? ` <span class="warn mono">(confidence ${conf[k]})</span>` : conf[k] != null ? ` <span class="muted mono">(confidence ${conf[k]})</span>` : "";
   $("#out").innerHTML = `<form id="cf" class="card" style="margin-top:12px"><div class="tag warn">step 2 of 2 · confirm the key codes</div>
-    <p class="muted">Jev coded this from the news bought on Telegraph. In a test on 216 real crises, these three fields were the ones it got wrong most often,
-    so please check them. With correct codes, the estimate follows the validated path.</p>
     <label>What triggered the crisis for ${esc(c.defender_name)}?${flag("triggr")}${sel("triggr", "TRIGGR", c.triggr)}</label>
     <label>Main issue for ${esc(c.defender_name)}${flag("issue")}${sel("issue", "ISSUE", c.issue)}</label>
     <label>Conflict setting${flag("pc")}${sel("pc", "PC", c.pc)}</label>
