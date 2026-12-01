@@ -31,6 +31,22 @@
   code, .mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; word-break:break-all; }
   pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:6px; font-size:12px; max-height:220px; overflow:auto; }
   a { color:var(--accent); }
+  .quick, .hero { text-align:center; margin-bottom:16px; }
+  .quick h2 { margin:0 0 8px; font-size:20px; }
+  .quick .row { justify-content:center; }
+  .quick select { width:auto; min-width:150px; font-size:18px; padding:10px; }
+  .quick button { margin-top:12px; font-size:16px; }
+  .quick button.alt { background:transparent; color:var(--accent); border:2px solid var(--accent); }
+  .views { display:flex; gap:6px; justify-content:center; margin:0 0 14px; }
+  .views button { margin:0; padding:6px 22px; background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .views button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  body.quickview #s, body.quickview #full, body.quickview #out > :not(.hero):not(form) { display:none; }
+  body:not(.quickview) .quick { display:none; }
+  .hero { margin-top:16px; padding:22px 14px; }
+  .hero .pair { font-size:24px; font-weight:700; }
+  .hero .big { font-size:72px; line-height:1.1; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .hero .chips { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; font-size:17px; }
+  .hero .chips span { border:1px solid var(--line); border-radius:99px; padding:4px 14px; }
   @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } }
 </style>
 </head>
@@ -38,6 +54,22 @@
 <main>
   <h1>Escalation Ledger</h1>
   <p class="sub">Probability that a crisis ends in full-scale war, with every bought input on the receipt. Built on Telegraph (testnet). First request after idle may take ~1 min (free hosting).</p>
+
+  <div class="views" role="group" aria-label="View">
+    <button type="button" id="vq" aria-pressed="false">&#9889; Quick</button>
+    <button type="button" id="vd" aria-pressed="true">&#128203; Detailed (receipts)</button>
+  </div>
+
+  <div class="card quick">
+    <h2>Will it become a war?</h2>
+    <div class="row"><select id="qa" aria-label="Who acted"></select><button type="button" class="alt" id="qswap" title="Swap the two states" aria-label="Swap the two states" style="margin:0;padding:8px 14px">&#8644;</button><select id="qd" aria-label="Who is threatened"></select></div>
+    <div class="row">
+      <button type="button" id="qgo">Check</button>
+      <button type="button" class="alt" id="qflash">&#127922; Random flashpoint</button>
+      <button type="button" class="alt" id="qboth">&#127922; Random both</button>
+    </div>
+    <div class="muted" id="qmsg">1. Pick or roll &rarr; 2. Confirm three facts &rarr; 3. Get the number. Buys real intelligence on the Telegraph testnet (~20-40 s).</div>
+  </div>
 
   <form id="s" class="card" style="margin-bottom:16px">
     <div class="tag">simple mode</div>
@@ -51,7 +83,7 @@
     <button id="sgo">Assess from the news (buys news on Telegraph, ~20-40 s)</button> <span id="smsg" class="muted"></span>
   </form>
 
-  <details><summary class="muted">Full mode: code the crisis yourself</summary>
+  <details id="full"><summary class="muted">Full mode: code the crisis yourself</summary>
   <form id="f">
     <div class="row">
       <label style="flex:1">Preset<select id="preset"></select></label>
@@ -101,6 +133,56 @@ const PRESETS = {
     attacker:{regime:"1",age:"5",territ:"3",nuclear:"3",allycap:"1"}, defender:{regime:"2",age:"5",territ:"2",nuclear:"3",allycap:"2",sizedu:"2"} },
 };
 const $ = s => document.querySelector(s);
+// Quick start: it only fills the simple-mode form and submits it, so the same checks, caps and confirm step apply.
+const STATES = ["China","Taiwan","India","Pakistan","North Korea","South Korea","Japan","Philippines","Israel","Iran","Russia","Ukraine","Estonia",
+  "Turkey","Greece","Venezuela","Guyana","Ethiopia","Eritrea","Azerbaijan","Armenia","Serbia","Kosovo","Thailand","Cambodia","United States"];
+const FLASHPOINTS = [["China","Taiwan"],["China","Philippines"],["China","India"],["India","Pakistan"],["North Korea","South Korea"],["Israel","Iran"],
+  ["Russia","Estonia"],["Turkey","Greece"],["Venezuela","Guyana"],["Ethiopia","Eritrea"],["Azerbaijan","Armenia"],["Thailand","Cambodia"]];
+const roll = list => list[Math.floor(Math.random() * list.length)];
+function quickRun() {
+  const a = $("#qa").value, d = $("#qd").value;
+  if (a === d) { $("#qmsg").textContent = "Pick two different states."; return; }
+  if ($("#sgo").disabled) return;
+  const f = $("#s").elements;
+  f.attacker_name.value = a; f.defender_name.value = d; f.topic.value = "military tension"; f.attacker_iso.value = ""; f.defender_iso.value = "";
+  $("#out").innerHTML = "";
+  $("#qmsg").textContent = "Buying the news and reading it… (~20-40 s)";
+  new MutationObserver((_, o) => { const m = $("#smsg").textContent; if (m) $("#qmsg").textContent = m; else { $("#qmsg").textContent = $("#cf") ? "Now check three facts below and press Confirm." : "Done. See below."; $("#out").scrollIntoView({ behavior: "smooth" }); o.disconnect(); } })
+    .observe($("#smsg"), { childList: true });
+  $("#s").requestSubmit();
+}
+// Switching views only changes what is visible: a request in flight keeps running and nothing is reloaded or bought again.
+function setView(quick) {
+  document.body.classList.toggle("quickview", quick);
+  $("#vq").setAttribute("aria-pressed", String(quick));
+  $("#vd").setAttribute("aria-pressed", String(!quick));
+  history.replaceState(null, "", quick ? "#quick" : location.pathname);
+}
+function quickInit() {
+  $("#vq").onclick = () => setView(true);
+  $("#vd").onclick = () => setView(false);
+  $("#qswap").onclick = () => { const a = $("#qa").value; $("#qa").value = $("#qd").value; $("#qd").value = a; };
+  setView(location.hash === "#quick");
+  const opts = STATES.map(n => `<option>${n}</option>`).join("");
+  $("#qa").innerHTML = opts; $("#qd").innerHTML = opts;
+  $("#qa").value = "China"; $("#qd").value = "Taiwan";
+  $("#qgo").onclick = quickRun;
+  $("#qflash").onclick = () => { const [a, d] = roll(FLASHPOINTS); $("#qa").value = a; $("#qd").value = d; quickRun(); };
+  $("#qboth").onclick = () => {
+    const a = roll(STATES); $("#qa").value = a; $("#qd").value = roll(STATES.filter(n => n !== a));
+    $("#qmsg").textContent = "Random pairs may have no usable news; then the app says so (rejected purchases are still reported).";
+    quickRun();
+  };
+}
+function hero(r) {
+  const adj = r.news_adjusted, c = r.cross_check;
+  const news = adj.unavailable ? "news: unavailable" : `news: ${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${adj.shift.level} (not validated)`;
+  const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
+  return `<div class="card hero"><div class="pair">${esc(r.parties.attacker)} → ${esc(r.parties.defender)}</div>
+    <div class="big">${pct(r.base.p_war)}</div><div>chance this crisis becomes a full-scale war</div>
+    <div class="chips"><span>${esc(news)}</span><span>${esc(check)}</span></div>
+    <div class="muted">Research prototype, not a forecast. <a href="#" onclick="setView(false);return false">See the receipts and how it was computed</a></div></div>`;
+}
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = p => (100 * p).toFixed(1) + "%";
 
@@ -217,6 +299,7 @@ function editCodes() {
 function render(r) {
   const tp = r.telegraph_purchase, adj = r.news_adjusted;
   $("#out").innerHTML = `
+  ${hero(r)}
   <div class="cards">
     <div class="card"><div class="tag ok">validated base estimate</div>
       <div class="p">${pct(r.base.p_war)}</div>
@@ -307,6 +390,7 @@ $("#s").onsubmit = async e => {
   } catch (err) { $("#smsg").textContent = String(err); }
   finally { $("#sgo").disabled = false; }
 };
+quickInit();
 init();
 </script>
 </body>

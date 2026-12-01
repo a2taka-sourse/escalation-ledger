@@ -5,6 +5,7 @@
 Given a crisis between two states, Escalation Ledger returns the probability that it ends in full-scale war, and a receipt for every
 piece of intelligence it bought to get there.
 
+- **Quick view** (<https://escalation-ledger.onrender.com/#quick>): pick two states or roll a random pair; same checks and confirm step. Switch to Detailed for receipts.
 - **Simple mode.** Name two states and one topic line. The agent buys the news on Telegraph, Jev picks the ICB crisis codes from it
   (shown with confidence, editable), and the validated model computes the estimate from the anonymised codes only. The auto-coding was
   tested against ICB coders on 216 crises (pre-registered): above baseline on 11 of 16 fields, but estimates from auto-codes were no better
