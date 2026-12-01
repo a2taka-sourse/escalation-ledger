@@ -83,16 +83,46 @@
   body.playview #s, body.playview #full, body.playview #out, body.playview .quick, body.playview .hero { display:none; }
   body:not(.playview) #play-root { display:none; }
   body:not(.quickview) .hero { display:none; }
-  .play-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .play-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
   .play-tabs button { margin:0; padding:8px 14px; font:700 16px/1.1 var(--head); }
-  .sweeper-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; max-width:420px; margin:12px 0; }
-  .sw-tile { margin:0; padding:10px 6px; min-height:74px; border:2px solid var(--fg); background:#fff; color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font:600 13px/1.2 var(--body); cursor:pointer; border-radius:2px; }
-  .sw-tile:hover { border-color:var(--accent); background:#fbfcfd; color:var(--fg); }
-  .sw-tile.open { background:#eef3f7; border-color:var(--line); cursor:default; }
-  .sw-tile.mine { background:#f6dfe5; border-color:var(--accent); color:var(--accent); }
-  .sw-tile.flag { background:#f8efd8; border-color:var(--warn); color:var(--warn); }
-  .sw-num { font:700 28px/1 var(--head); color:var(--fg); }
+  .play-stage { background:radial-gradient(circle at 20% 0%, #1c324e 0%, #0f1c2e 70%); color:#f4f7fa; border-top:4px solid var(--accent); padding:16px; border-radius:2px; position:relative; overflow:hidden; box-shadow:0 8px 24px rgba(15,28,46,.18); }
+  .play-stage::before { content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size:24px 24px; pointer-events:none; }
+  .play-stage > * { position:relative; z-index:1; }
+  .play-stage .muted { color:#9fb3c8; }
+  .play-stage .tag { color:#fff; }
+  .play-stage button.alt { color:#e5ebf0; border-color:rgba(255,255,255,.28); }
+  .play-stage button.alt:hover { border-color:var(--accent); color:#fff; background:var(--accent); }
+  .stage-hook { font:700 28px/1.05 var(--head); letter-spacing:.02em; color:#fff; text-transform:uppercase; margin:2px 0 8px; }
+  .prog-track { height:8px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; margin:8px 0 12px; }
+  .prog-fill { height:100%; background:linear-gradient(90deg, #0d6b60, #22c55e); transition:width .25s ease; }
+  .sweeper-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; max-width:440px; margin:12px auto; }
+  .sw-tile { margin:0; padding:10px 6px; min-height:84px; border:2px solid #2b4464; background:#16283f; color:#f4f7fa; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font:600 13px/1.2 var(--body); cursor:pointer; border-radius:4px; transition:transform .12s ease, border-color .12s ease; }
+  .sw-tile:hover { border-color:#ff4d6d; transform:translateY(-1px); background:#1b314d; color:#fff; }
+  .sw-tile.open { background:#0c1726; border-color:#26415f; cursor:default; transform:none; animation:popIn .24s cubic-bezier(.2,1.2,.4,1); }
+  .sw-tile.mine { background:#450a18; border-color:#ff4d6d; color:#ffccd5; animation:shake .38s ease; }
+  .sw-tile.flag { background:#3a2804; border-color:#f59e0b; color:#fde68a; }
+  .sw-num { font:700 34px/1 var(--head); }
+  .sw-num.n0 { color:#34d399; } .sw-num.n1 { color:#fbbf24; } .sw-num.n2 { color:#fb7185; }
+  .dot-clash { color:#fb7185; font-size:11px; font-weight:700; }
+  .dot-drills { color:#38bdf8; font-size:11px; font-weight:700; }
+  .stamp-badge { display:inline-block; padding:4px 12px; border:2px solid currentColor; font:700 22px/1 var(--head); letter-spacing:.06em; text-transform:uppercase; transform:rotate(-3deg); animation:stampSlam .28s cubic-bezier(.2,1.3,.4,1); }
+  .stamp-badge.ok { color:#34d399; } .stamp-badge.bad { color:#fb7185; }
+  .uw-cap { font:700 54px/1 var(--head); color:#fff; animation:popIn .25s ease; }
+  .uw-delta { display:inline-block; margin-left:10px; font:700 26px/1 var(--head); padding:3px 8px; border-radius:2px; animation:popIn .3s ease; }
+  .uw-delta.up { background:rgba(52,211,153,.18); color:#34d399; }
+  .uw-delta.dn { background:rgba(251,113,133,.2); color:#fb7185; }
+  .oracle-dial { font:700 64px/1 var(--head); color:#fbbf24; margin:8px 0 4px; animation:popIn .25s ease; }
   .sig-pad { border:1px solid var(--line); border-bottom:2px solid var(--fg); background:#fff; touch-action:none; cursor:crosshair; display:block; max-width:100%; }
+  body.shortsmode { background:#09111c; }
+  body.shortsmode main { max-width:430px; padding:0 10px 24px; }
+  body.shortsmode .hdr { margin:0 -10px 10px; padding:12px 10px 10px; }
+  body.shortsmode .hdr h1 { font-size:30px; }
+  body.shortsmode .views { margin-bottom:10px; }
+  body.shortsmode .play-stage { padding:12px; }
+  body.shortsmode #recent-ledger-card { display:none; }
+  @keyframes popIn { 0% { transform:scale(.82); opacity:.4; } 100% { transform:scale(1); opacity:1; } }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-6px); } 40% { transform:translateX(6px); } 60% { transform:translateX(-4px); } 80% { transform:translateX(4px); } }
+  @keyframes stampSlam { 0% { transform:scale(1.8) rotate(-8deg); opacity:0; } 100% { transform:scale(1) rotate(-3deg); opacity:1; } }
   @media (max-width:520px) { .bar { grid-template-columns:120px 1fr 48px; } .hdr h1 { font-size:34px; } .hero .big { font-size:56px; } .p { font-size:40px; } }
   @media (prefers-reduced-motion: no-preference) { .scale i { animation:rise .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes rise { from { left:0 } } }
   @media (max-width:600px) {
@@ -118,6 +148,7 @@
     <h1>Escalation Ledger</h1>
     <div class="hdr-meta">
       <span>Conflict Intelligence · Telegraph Testnet</span>
+      <button type="button" id="sfx-toggle" class="hdr-badge" style="margin:0;border:1px solid rgba(255,255,255,.25);cursor:pointer">🔊 SE</button>
       <span id="play-count" class="hdr-badge" style="display:none"></span>
     </div>
   </div>
@@ -245,6 +276,7 @@ function quickInit() {
   $("#vd").onclick = () => setView("detail");
   $("#qswap").onclick = () => { const a = $("#qa").value; $("#qa").value = $("#qd").value; $("#qd").value = a; };
   const h = location.hash;
+  if (new URLSearchParams(location.search).get("shorts") === "1") document.body.classList.add("shortsmode");
   setView(h === "#quick" ? "quick" : h === "#play" ? "play" : "detail");
   const opts = STATES.map(n => `<option>${n}</option>`).join("");
   $("#qa").innerHTML = opts; $("#qd").innerHTML = opts;
