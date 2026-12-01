@@ -67,6 +67,19 @@
   @media (prefers-reduced-motion: no-preference) { .scale i { animation:rise .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes rise { from { left:0 } } }
   *, *::before, *::after { font-size:16px !important; }
   body:not(.quickview) .hero { display:none; }
+  @media (max-width:600px) {
+    main { padding:0 12px 48px; }
+    h1 { margin:0 -12px 12px; padding:16px 12px; }
+    .views button { flex:1; padding:12px 6px; }
+    .quick .row { flex-direction:column; align-items:stretch; }
+    .quick select { flex:none; width:100%; min-height:48px; }
+    .quick button, #s button, #f button, #cf button { width:100%; min-height:48px; margin-top:8px; }
+    #qswap { width:100%; }
+    .card, .hero { padding:14px 12px; }
+    .grid, .cards { grid-template-columns:minmax(0,1fr); }
+    .bar { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto !important; }
+    .card p, .card div, summary { overflow-wrap:anywhere; }
+  }
 </style>
 </head>
 <body>
