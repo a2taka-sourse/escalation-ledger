@@ -63,7 +63,7 @@ createServer(async (req, res) => {
       return send(200, r);
     }
     if (req.method === "POST" && url.pathname === "/api/confirm-simple") {
-      // no new purchase here (the draft's news is reused), so it does not consume the per-client purchase rate limit
+      // the draft's news is reused and its fact check is bought at most once per draft, so this does not consume the per-client rate limit
       if (busy >= MAX_CONCURRENT) { meta.kind = "busy"; return send(429, { error: "busy, try again in a minute", kind: "busy", request_id: id }); }
       busy++;
       try {

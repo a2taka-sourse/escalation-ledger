@@ -23,6 +23,9 @@ piece of intelligence it bought to get there.
   (`news-pravda.com`) are removed before the judge model reads them, and the removal is shown; other sources are not rated.
   The checks are mechanical, not a validated
   measure of news quality.
+- **Second source, disagreement left visible.** One headline from the accepted news is bought again as `FACT_CHECK_GENERAL`; the screen
+  says whether the fact check supports or disputes it, with its own receipt. Display only: neither estimate changes. One headline only, and
+  the miner's cited sources are not verified by the app. A generic-model fallback counts as "no verdict".
 - **Receipt.** Telegraph `signal_hash` (verifiable at `/engine/v1/signal/{hash}`), x402 settlement transaction, payer, miner, price, latency,
   and the Jev cost.
 - **External benchmark (context only).** With ISO-3 codes, the app shows the latest open VIEWS forecast (Uppsala University & PRIO)
@@ -47,17 +50,21 @@ Hosted run, 2026-11-20 (Russia -> Ukraine, violent trigger): base 30.3 %, news s
 ### Prerequisites
 - Node.js 20+ (tested on 24.18).
 - An **OpenCode Zen** API key (Jev is served at `https://opencode.ai/zen/v1/systemone`; free model `jev-1.13-free`).
-- Test USDC on Base Sepolia from <https://faucet.circle.com> (free; no ETH needed: x402 payments are gasless for the payer).
+- About 0.0005 **Sepolia ETH** for gas, from any Sepolia faucet (default rail: escrow on Ethereum Sepolia; the test USDC is minted by the
+  funding script).
+- Only for the x402 fallback: test USDC on Base Sepolia from <https://faucet.circle.com> (no ETH needed).
 
 ### Install and configure
 ```bash
 npm install
 node scripts/new-wallet.mjs          # creates a throwaway TESTNET wallet in .env and prints its address
-# send Base Sepolia USDC to that address from faucet.circle.com
+# send a little Sepolia ETH to that address
+node scripts/fund-escrow.mjs 5        # mints test USDC, approves, deposits into the Telegraph escrow (3 testnet transactions)
+# a fresh deposit is spendable only after a later epoch root (bounties #232)
 export OPENCODE_ZEN_KEY=...          # or keep it in ~/.local/share/opencode/auth.json (opencode CLI login)
 ```
 
-### Check the Telegraph integration (6 paid calls, 0.06 test USDC)
+### Optional: probe the x402 fallback (6 paid calls, 0.06 Base Sepolia test USDC)
 ```bash
 node scripts/discover.mjs            # free: schemas, miner counts, unpaid 402 quotes
 node scripts/probe-buy.mjs           # buys 6 intents, writes receipts/day1-*.json
@@ -77,7 +84,7 @@ curl -X POST localhost:8787/api/assess -H "Content-Type: application/json" -d '{
 ```
 Expected: HTTP 200 in ~20-40 s with `base.p_war`, `news_adjusted.shift` (direction + level) and `news_adjusted.moved_by` (or `unavailable` with a reason; the raw
 unvalidated number stays in `news_adjusted.raw` for inspection), per-factor `contributions`,
-and `telegraph_purchase` containing `signal_hash`, `verify_url` and `settlement_tx`. Every run is also saved to `receipts/runs/`.
+and `telegraph_purchase` containing `signal_hash` and `verify_url` (escrow: epoch and `receipt_hash` per row; x402: `settlement_tx`). Every run is also saved to `receipts/runs/`.
 Code lists for the fields: `GET /api/options`. Budget and model info: `GET /api/status`.
 
 Example result (2026-11-20, China -> Taiwan, show of force): base 10.3 %, news shift up / large, signal_hash
@@ -107,7 +114,7 @@ node scripts/test-parity.mjs         # JS text == training text (749/749) and JS
 ## Costs and limits
 | Item | Per assessment | Caps (env) |
 |---|---|---|
-| Telegraph `NEWS_SEARCH_GENERAL` | 0.01 test USDC (Base Sepolia, x402) | `TELEGRAPH_DAILY_USD` = 1.00 |
+| Telegraph `NEWS_SEARCH_GENERAL` | 0.01 test USDC (escrow; x402 fallback). Twice if the first answer is rejected. Plus 0.01 for the `FACT_CHECK_GENERAL` cross-check | `TELEGRAPH_DAILY_USD` = 1.00 |
 | Jev x6 (3 base + 3 news) | free, or USD 0.0000572 per call on paid `jev-1.13` (~USD 0.00034) | `JEV_PAID_DAILY_USD` = 0.05, `JEV_PAID_TOTAL_USD` = 1.00 |
 | Runs | | `RUNS_PER_DAY` = 100, `MAX_CONCURRENT` = 2 |
 

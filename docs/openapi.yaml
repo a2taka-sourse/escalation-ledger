@@ -122,6 +122,7 @@ components:
             payer: { type: string }
             network: { type: string, example: "eip155:84532" }
         news_check: { type: object, description: "mechanical gate on the purchased news: {accepted, attempts: [{query, accepted, reasons, excluded_domains, charged_usdc, signal_hash, verify_url}]}; rejected news never reaches the judge model" }
+        cross_check: { type: object, description: "second paid source: FACT_CHECK of one headline; {status, agreement, claim, miner_verdict, charged_usdc, receipt}; display only, never changes an estimate" }
         cost: { type: object, properties: { telegraph_test_usdc: { type: number }, jev_usd: { type: number } } }
         validation: { type: object }
     Error:
