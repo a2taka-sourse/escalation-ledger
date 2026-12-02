@@ -122,6 +122,33 @@
   .lstep { padding:6px 10px; border-radius:6px; background:#fff; border:1px solid #e2e8f0; color:#64748b; }
   .lstep.active { border-color:#1d4ed8; color:#0f172a; font-weight:600; background:#eff6ff; }
   .lstep.done { border-color:#bbf7d0; color:#166534; background:#f0fdf4; }
+  .hero[style*="background"], .hero.has-pair-bg, .hero.has-bg { position:relative; overflow:hidden; color:#f8fafc !important; }
+  .hero[style*="background"]::before, .hero.has-pair-bg::before, .hero.has-bg::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,16,32,0.58), rgba(11,16,32,0.78)); z-index:0; pointer-events:none; }
+  .hero[style*="background"] > *, .hero.has-pair-bg > *, .hero.has-bg > * { position:relative; z-index:1; }
+  .hero[style*="background"] .p, .hero[style*="background"] .pair, .hero[style*="background"] h2, .hero[style*="background"] h3,
+  .hero.has-pair-bg .p, .hero.has-pair-bg .pair, .hero.has-bg .p, .hero.has-bg .pair { color:#ffffff !important; text-shadow:0 2px 14px rgba(0,0,0,0.88); }
+  .hero[style*="background"] .muted, .hero.has-pair-bg .muted, .hero.has-bg .muted { color:#cbd5e1 !important; text-shadow:0 1px 6px rgba(0,0,0,0.8); }
+  .hero[style*="background"] a, .hero.has-pair-bg a, .hero.has-bg a { color:#93c5fd !important; }
+  #loading-overlay { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; background:radial-gradient(circle at 50% 35%, rgba(37,99,235,0.34), rgba(11,16,32,0.96) 72%); backdrop-filter:blur(12px); animation:overlayIn .42s cubic-bezier(.16,1,.3,1) both; transition:opacity .28s cubic-bezier(.16,1,.3,1), transform .28s cubic-bezier(.16,1,.3,1); }
+  #loading-overlay.fade-out { opacity:0; transform:scale(1.02); pointer-events:none; }
+  @keyframes overlayIn { from { opacity:0; transform:scale(.96); } to { opacity:1; transform:scale(1); } }
+  .lo-box { width:min(540px, 100%); background:rgba(15,23,42,0.88); border:1px solid rgba(96,165,250,0.35); border-radius:16px; padding:28px 24px; color:#f8fafc; box-shadow:0 24px 60px rgba(0,0,0,0.55); text-align:center; }
+  .radar-wrap { position:relative; width:96px; height:96px; margin:0 auto 18px; }
+  .radar-ring { position:absolute; inset:0; border-radius:50%; border:2px solid rgba(56,189,248,0.45); animation:radarPulse 2.2s cubic-bezier(.22,1,.36,1) infinite; }
+  .radar-ring.r2 { animation-delay:.7s; }
+  .radar-ring.r3 { animation-delay:1.4s; }
+  .radar-sweep { position:absolute; inset:8px; border-radius:50%; background:conic-gradient(from 0deg, rgba(56,189,248,0.65), rgba(37,99,235,0) 55%); animation:spin 1.6s cubic-bezier(.4,0,.2,1) infinite; }
+  .radar-core { position:absolute; inset:36px; border-radius:50%; background:#38bdf8; box-shadow:0 0 18px #38bdf8; }
+  @keyframes radarPulse { 0% { transform:scale(.45); opacity:.95; } 100% { transform:scale(1.25); opacity:0; } }
+  .lo-title { font-size:clamp(30px, 6vw, 44px); font-weight:800; letter-spacing:-.02em; margin:0 0 6px; color:#ffffff; }
+  .lo-sub { font-size:15px; color:#93c5fd; font-weight:600; margin-bottom:14px; }
+  .lo-bar { height:6px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden; margin:0 0 16px; }
+  .lo-bar-fill { height:100%; width:45%; background:linear-gradient(90deg, #2563eb, #38bdf8, #2563eb); border-radius:999px; animation:loSlide 1.4s cubic-bezier(.4,0,.2,1) infinite; }
+  @keyframes loSlide { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
+  #loading-overlay .lsteps { text-align:left; }
+  #loading-overlay .lstep { background:rgba(30,41,59,0.72); border-color:rgba(148,163,184,0.22); color:#94a3b8; }
+  #loading-overlay .lstep.active { background:rgba(37,99,235,0.28); border-color:#38bdf8; color:#ffffff; }
+  #loading-overlay .lstep.done { background:rgba(22,101,52,0.35); border-color:#4ade80; color:#bbf7d0; }
   @media (max-width: 640px) {
     body { padding: 12px; }
     .grid, .row { grid-template-columns: 1fr !important; }
@@ -519,7 +546,7 @@ function render(r) {
 }
 function showLoading(mode) {
   const isDraft = mode === "draft";
-  const title = isDraft ? "Step 1 of 2 — Buying live news & auto-coding crisis variables" : "Step 2 of 2 — Computing validated base & paid cross-checks";
+  const sub = isDraft ? "Step 1 of 2 — Buying live news & auto-coding crisis variables" : "Step 2 of 2 — Computing validated base & paid cross-checks";
   const steps = isDraft
     ? ["Buying fresh news on Telegraph escrow", "Checking source quality & relevance", "Auto-coding ICB trigger, issue & setting with Jev"]
     : ["Running 3 independent Jev passes on anonymized ICB state", "Measuring unvalidated live-news shift + rationale", "Running livecert fact check & ledger receipts"];
@@ -527,20 +554,33 @@ function showLoading(mode) {
     ? "Usually takes 10–20s. You will review the 3 key codes before the probability is computed."
     : "Usually takes 15–25s. Base probability and live news shift are computed separately.";
   const t0 = Date.now();
-  $("#out").innerHTML = `<div class="loading-card" role="status" aria-live="polite">
-    <div class="loading-head"><span class="spin"></span><span>${esc(title)}</span><span id="ltimer" class="mono muted" style="margin-left:auto;font-size:13px">0s</span></div>
+  const prev = $("#loading-overlay"); if (prev) prev.remove();
+  const ov = document.createElement("div");
+  ov.id = "loading-overlay";
+  ov.setAttribute("role", "status");
+  ov.setAttribute("aria-live", "polite");
+  ov.innerHTML = `<div class="lo-box">
+    <div class="radar-wrap"><div class="radar-ring"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div><div class="radar-sweep"></div><div class="radar-core"></div></div>
+    <div class="lo-title">Now Loading...</div>
+    <div class="lo-sub">${esc(sub)} · <span id="ltimer" class="mono">0s</span></div>
+    <div class="lo-bar"><div class="lo-bar-fill"></div></div>
     <ul class="lsteps">${steps.map((s, i) => `<li class="lstep${i === 0 ? " active" : ""}" data-i="${i}">${i + 1}. ${esc(s)}</li>`).join("")}</ul>
-    <div class="muted" style="font-size:13px">${esc(note)}</div>
+    <div style="font-size:13px;color:#cbd5e1;margin-top:8px">${esc(note)}</div>
   </div>`;
+  document.body.appendChild(ov);
   const iv = setInterval(() => {
     const sec = Math.floor((Date.now() - t0) / 1000);
     const tm = $("#ltimer"); if (tm) tm.textContent = `${sec}s`;
     const activeIdx = sec < 4 ? 0 : sec < 9 ? 1 : 2;
-    document.querySelectorAll(".lstep").forEach((el, i) => {
+    ov.querySelectorAll(".lstep").forEach((el, i) => {
       el.className = "lstep" + (i < activeIdx ? " done" : i === activeIdx ? " active" : "");
     });
   }, 500);
-  return () => clearInterval(iv);
+  return () => {
+    clearInterval(iv);
+    ov.classList.add("fade-out");
+    setTimeout(() => ov.remove(), 280);
+  };
 }
 $("#f").onsubmit = async e => {
   e.preventDefault();
