@@ -37,3 +37,32 @@ export async function crossCheck(newsText, { budget, buy = buyIntent } = {}) {
     miner: p.answer?.miner_name ?? p.answer?.miner_id ?? null, charged_usdc: charged, receipt: rc, used_in_estimate: false,
   };
 }
+
+const SANCTIONS_INTENT = "SANCTIONS_SCREENING_MATCH_GENERAL";
+
+/** Third paid source: screens the acting state/entity on Telegraph. Display only; never throws or alters estimates. */
+export async function sanctionsCheck(name, { budget, buy = buyIntent } = {}) {
+  const target = String(name || "").trim();
+  if (!target) return { status: "not run", reason: "no entity name", charged_usdc: 0 };
+  let p;
+  try { p = await buy(SANCTIONS_INTENT, { name: target }, { budget, timeoutMs: 30000 }); }
+  catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), name: target, charged_usdc: 0 }; }
+  const rc = p.receipt || {}, r = p.result || {}, a = p.answer || {};
+  const charged = rc.rail === "escrow" ? (rc.charged_usdc || 0) : (rc.settlement_tx ? 0.01 : 0);
+  if (!p.ok) return { status: "failed", reason: String(p.error).slice(0, 200), name: target, charged_usdc: charged, receipt: rc };
+  const isFallback = /^openai$/i.test(String(a.miner_id || "")) || /general model/i.test(String(a.miner_name || ""));
+  const matched = isFallback ? null : (typeof r.matched === "boolean" ? r.matched : null);
+  return {
+    status: "bought",
+    name: target,
+    matched,
+    status_label: matched === true ? "match" : matched === false ? "clear" : "no verdict",
+    matches: Array.isArray(r.matches) ? r.matches.slice(0, 6).map(s => String(s).slice(0, 120)) : [],
+    lists: Array.isArray(r.lists) ? r.lists.slice(0, 6).map(s => String(s).slice(0, 80)) : [],
+    match_score: typeof r.match_score === "number" ? Number(r.match_score.toFixed(3)) : null,
+    miner: a.miner_name ?? a.miner_id ?? null,
+    charged_usdc: charged,
+    receipt: rc,
+    used_in_estimate: false,
+  };
+}

@@ -293,19 +293,21 @@ function quickInit() {
   });
 }
 function hero(r) {
-  const adj = r.news_adjusted, c = r.cross_check, tp = r.telegraph_purchase || {};
+  const adj = r.news_adjusted, c = r.cross_check, s = r.sanctions_check, tp = r.telegraph_purchase || {};
   const news = adj.unavailable ? "news: unavailable" : `news: ${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${adj.shift.level} (not validated)`;
   const newsCls = adj.unavailable ? "warn" : (adj.shift.direction === "up" ? "accent" : "ok");
   const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
   const checkCls = c?.status === "bought" ? (c.agreement === "supports" ? "ok" : "warn") : "";
+  const sanc = s?.status === "bought" ? `sanctions: ${s.status_label}` : "sanctions: unavailable";
+  const sancCls = s?.status === "bought" ? (s.matched === true ? "accent" : s.matched === false ? "ok" : "warn") : "";
   const totalUsdc = r.cost?.telegraph_test_usdc ?? tp.charged_usdc ?? 0;
-  const intents = c?.status === "bought" ? "News + Fact Check" : "News";
+  const intents = ["News", ...(c?.status === "bought" ? ["Fact Check"] : []), ...(s?.status === "bought" ? ["Sanctions"] : [])].join(" + ");
   const verify = tp.verify_url ? `<a href="${esc(tp.verify_url)}" target="_blank" rel="noopener">Verify signal ↗</a>` : "";
   return `<div class="card hero"><div class="pair">${esc(r.parties.attacker)} → ${esc(r.parties.defender)}</div>
     <div class="big">${pct(r.base.p_war)}</div><div>chance this crisis becomes a full-scale war</div>
     <div class="scale"><b style="left:19.3%"><span>average 19%</span></b><i style="left:${(100 * r.base.p_war).toFixed(1)}%"></i></div>
     <div class="ends"><span>0%</span><span>100%</span></div>
-    <div class="chips"><span class="pill ${newsCls}">${esc(news)}</span><span class="pill ${checkCls}">${esc(check)}</span></div>
+    <div class="chips"><span class="pill ${newsCls}">${esc(news)}</span><span class="pill ${checkCls}">${esc(check)}</span><span class="pill ${sancCls}">${esc(sanc)}</span></div>
     <div class="receipt-strip"><span><b>Telegraph (${esc(tp.rail || "x402")})</b> · ${esc(intents)} · $${Number(totalUsdc).toFixed(2)} test USDC</span><span>${verify} · <a href="#" onclick="setView('detail');return false">Full receipt →</a></span></div>
   </div>`;
 }
@@ -386,6 +388,34 @@ function crossCard(c) {
     ${c.miner_sources.length ? `<div class="muted">Sources named by the miner (unchecked): ${esc(c.miner_sources.join("; "))}</div>` : ""}
     ${receipt(c.receipt)}</div>`;
 }
+function sanctionsCard(s) {
+  if (!s) return "";
+  if (s.status !== "bought") return `<div class="card" style="margin-top:12px"><div class="tag warn">third source · sanctions screening</div><div class="muted">Not available: ${esc(s.reason)}. The estimates are unaffected.</div></div>`;
+  const cls = s.matched === true ? "warn" : s.matched === false ? "ok" : "warn";
+  return `<div class="card" style="margin-top:12px"><div class="tag ${cls}">third source · sanctions screening: ${esc(s.status_label)}</div>
+    <p>Screened acting party: <b>${esc(s.name)}</b> (miner ${esc(s.miner)})${s.match_score != null ? ` · score ${esc(s.match_score)}` : ""}</p>
+    ${s.matches?.length ? `<div class="mono">Matches: ${esc(s.matches.join("; "))}</div>` : ""}
+    ${s.lists?.length ? `<div class="muted">Lists: ${esc(s.lists.join(", "))}</div>` : ""}
+    ${receipt(s.receipt)}</div>`;
+}
+function disagreementBand(r) {
+  const adj = r.news_adjusted, c = r.cross_check, s = r.sanctions_check;
+  const newsDir = adj.unavailable ? "unavailable" : `${adj.shift.direction} (${adj.shift.level})`;
+  const fc = c?.status === "bought" ? c.agreement : "unavailable";
+  const sanc = s?.status === "bought" ? s.status_label : "unavailable";
+  const conflict = fc === "disputes" || fc === "partly disputes" || (adj.shift?.direction === "up" && s?.matched === false);
+  const verdict = fc === "disputes" ? "DISAGREEMENT" : conflict ? "MIXED SIGNALS" : "ALIGNED";
+  const cls = fc === "disputes" ? "accent" : conflict ? "warn" : "ok";
+  return `<div class="card" style="margin-top:12px;border-top-color:var(--${cls === "accent" ? "accent" : cls === "warn" ? "warn" : "ok"})">
+    <div class="row" style="justify-content:space-between"><div class="tag ${cls}">signal agreement / disagreement · ${verdict}</div><span class="muted">Disagreement is kept visible, never smoothed away</span></div>
+    <div class="chips" style="margin-top:8px">
+      <span class="pill">base: ${pct(r.base.p_war)}</span>
+      <span class="pill ${adj.unavailable ? "warn" : adj.shift.direction === "up" ? "accent" : "ok"}">news: ${esc(newsDir)}</span>
+      <span class="pill ${fc === "supports" ? "ok" : fc === "unavailable" ? "" : "warn"}">fact check: ${esc(fc)}</span>
+      <span class="pill ${s?.matched === true ? "accent" : s?.matched === false ? "ok" : ""}">sanctions: ${esc(sanc)}</span>
+    </div>
+  </div>`;
+}
 function receipt(tp) {
   const link = (href, text) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : "—";
   const head = `<div class="mono">rail <b>${esc(tp.rail || "x402")}</b> · intent ${esc(tp.intent)} · HTTP ${esc(tp.http)} · ${esc(tp.latency_ms)} ms${tp.reused_from_cache ? " · news reused from an earlier purchase" : ""}${tp.fallback_from_escrow ? ` · escrow unusable (${esc(tp.fallback_from_escrow)}), paid with x402` : ""}</div>
@@ -420,6 +450,7 @@ function editCodes() {
   $("#f").scrollIntoView({ behavior: "smooth" });
 }
 function render(r) {
+  window.__lastResult = r;
   const tp = r.telegraph_purchase, adj = r.news_adjusted;
   if (tp?.signal_hash) window.__lastSignalHash = tp.signal_hash;
   $("#out").innerHTML = `
@@ -439,12 +470,18 @@ function render(r) {
       ${adj.sources ? `<details><summary class="muted">News sources (as returned by the miner)</summary><pre>${esc(JSON.stringify(adj.sources, null, 1))}</pre></details>` : ""}`}
     </div>
   </div>
+  ${disagreementBand(r)}
   ${crossCard(r.cross_check)}
+  ${sanctionsCard(r.sanctions_check)}
   ${codingCard(r)}
   ${viewsCard(r.external_benchmark)}
   ${ucdpCard(r.ucdp_context)}
   <div class="card" style="margin-top:12px"><h4 style="margin-top:0">Receipt</h4>${newsCheck(r.news_check)}${receipt(tp)}
     <div class="mono">Jev cost $${r.cost.jev_usd.toFixed(6)} · total latency ${r.latency_ms} ms · request ${esc(r.request_id || "")}</div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="alt" onclick="exportAudit('md')" style="margin:0;padding:6px 12px;font-size:14px">Export Audit Note (.md)</button>
+      <button type="button" class="alt" onclick="exportAudit('json')" style="margin:0;padding:6px 12px;font-size:14px">Export Receipt (.json)</button>
+    </div>
   </div>
   <div class="card" style="margin-top:12px"><details><summary>How far to trust this</summary><p>${esc(r.validation.summary)}</p></details>
     <p class="muted">${esc(r.disclaimer)}</p>
@@ -508,6 +545,33 @@ $("#s").onsubmit = async e => {
   } catch (err) { $("#smsg").textContent = String(err); }
   finally { $("#sgo").disabled = false; }
 };
+function exportAudit(fmt) {
+  const r = window.__lastResult;
+  if (!r) return;
+  const name = `escalation-audit-${(r.parties?.attacker || "a").toLowerCase()}-${(r.parties?.defender || "d").toLowerCase()}.${fmt}`;
+  let content = "", type = "application/json";
+  if (fmt === "json") {
+    content = JSON.stringify(r, null, 2);
+  } else {
+    type = "text/markdown";
+    const tp = r.telegraph_purchase || {}, c = r.cross_check || {}, s = r.sanctions_check || {};
+    content = [
+      `# Escalation Ledger — Priced Audit Note`,
+      `- **Pair**: ${r.parties?.attacker} -> ${r.parties?.defender}`,
+      `- **Generated**: ${r.generated_at} (request \`${r.request_id || ""}\`)`,
+      `- **Validated Base P(war)**: ${pct(r.base.p_war)} (model v3)`,
+      `- **News Shift (unvalidated)**: ${r.news_adjusted?.unavailable ? "unavailable" : `${r.news_adjusted.shift.direction} / ${r.news_adjusted.shift.level}`}`,
+      `- **Fact Check**: ${c.status === "bought" ? `${c.agreement} (${c.miner})` : c.reason || "unavailable"}`,
+      `- **Sanctions Screening**: ${s.status === "bought" ? `${s.status_label} (${s.miner})` : s.reason || "unavailable"}`,
+      `- **Total Telegraph Cost**: $${r.cost?.telegraph_test_usdc ?? 0} test USDC · **Jev Cost**: $${(r.cost?.jev_usd ?? 0).toFixed(6)}`,
+      `- **Primary Signal**: ${tp.verify_url || tp.signal_hash || "n/a"}`,
+    ].join("\n");
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+}
 quickInit();
 init();
 </script>

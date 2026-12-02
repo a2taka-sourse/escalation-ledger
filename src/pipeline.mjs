@@ -7,7 +7,7 @@ import { askJev } from "./jev.mjs";
 import { features, predictV3, MODEL_V3_INFO } from "./model.mjs";
 import { rivalryFeatures } from "./rivalry.mjs";
 import { buyCheckedNews } from "./newscheck.mjs";
-import { crossCheck } from "./crosscheck.mjs";
+import { crossCheck, sanctionsCheck } from "./crosscheck.mjs";
 import { Budget, BudgetError } from "./budget.mjs";
 import { benchmark } from "./views.mjs";
 import { ucdpContext } from "./ucdp.mjs";
@@ -159,9 +159,13 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
   // (2) news-adjusted estimate: same text + intelligence bought on Telegraph
   const checked = prebought ?? await buyCheckedNews(names, [news_query, `${names.attacker} ${names.defender} latest news`], { budget });
   const { purchase } = checked;
-  // Second source, bought once per news purchase (kept on `checked`, so repeating a draft or a topic does not buy it again).
+  // Second & third sources, bought once per news purchase (kept on `checked`, so repeating a draft or a topic does not buy them again).
   const crossReused = Boolean(checked.cross);
-  if (checked.accepted) checked.cross ??= crossCheck(purchase.result.answer, { budget });
+  const sanctionsReused = Boolean(checked.sanctions);
+  if (checked.accepted) {
+    checked.cross ??= crossCheck(purchase.result.answer, { budget });
+    checked.sanctions ??= sanctionsCheck(names.attacker, { budget });
+  }
   let adjusted = null;
   if (checked.accepted) {
     const newsState = { ...baseState, recent_news: String(purchase.result.answer).slice(0, 4000),
@@ -181,6 +185,7 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
   }
 
   const cross = checked.accepted ? { ...(await checked.cross), reused_from_cache: crossReused } : { status: "not run", reason: "no usable news", charged_usdc: 0 };
+  const sanctions = checked.accepted ? { ...(await checked.sanctions), reused_from_cache: sanctionsReused } : { status: "not run", reason: "no usable news", charged_usdc: 0 };
   const views = await viewsP;
   const out = {
     request_id: requestId, parties: names, generated_at: new Date().toISOString(), latency_ms: Date.now() - t0,
@@ -194,7 +199,8 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
     telegraph_purchase: purchase.receipt,
     news_check: { accepted: checked.accepted, attempts: checked.attempts },
     cross_check: cross,
-    cost: { telegraph_test_usdc: Number(checked.attempts.reduce((s, a) => s + (a.charged_usdc || 0), cross.charged_usdc || 0).toFixed(6)),
+    sanctions_check: sanctions,
+    cost: { telegraph_test_usdc: Number(checked.attempts.reduce((s, a) => s + (a.charged_usdc || 0), (cross.charged_usdc || 0) + (sanctions.charged_usdc || 0)).toFixed(6)),
       jev_usd: baseJev.cost_usd + (adjusted?.jev_cost_usd || 0) },
     model: MODEL_V3_INFO, validation: VALIDATION,
     disclaimer: "Research prototype on Telegraph testnet. Not a forecast service; probabilities are model outputs with the limits stated in `validation`.",

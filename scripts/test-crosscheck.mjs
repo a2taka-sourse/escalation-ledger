@@ -1,5 +1,5 @@
 // Offline checks for the second-source cross-check. No network: the purchase function is a stub.
-import { firstHeadline, readVerdict, crossCheck } from "../src/crosscheck.mjs";
+import { firstHeadline, readVerdict, crossCheck, sanctionsCheck } from "../src/crosscheck.mjs";
 let fail = 0;
 const ok = (c, m) => { console.log(`${c ? "ok  " : "FAIL"} ${m}`); if (!c) fail++; };
 const text = 'Recent coverage includes: "China Is Rehearsing A Blockade Of Taiwan (2026)" (example.com, 17 November 2026).';
@@ -16,5 +16,19 @@ r = await crossCheck(text, { buy: async () => { throw new Error("daily Telegraph
 ok(r.status === "not run" && r.charged_usdc === 0, "budget refusal does not break the assessment");
 r = await crossCheck(text, { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
 ok(r.status === "failed" && r.charged_usdc === 0, "failed purchase is reported");
+
+let s = await sanctionsCheck("Garantex Europe", {
+  buy: async () => ({ ok: true, answer: { miner_name: "ChainSight" }, result: { matched: true, matches: ["GARANTEX EUROPE OU"], lists: ["OFAC SDN"], match_score: 0.892 }, receipt: { rail: "escrow", charged_usdc: 0.01 } }),
+});
+ok(s.status === "bought" && s.matched === true && s.status_label === "match" && s.charged_usdc === 0.01 && s.used_in_estimate === false, "sanctions match recorded without altering estimate");
+s = await sanctionsCheck("Russia", {
+  buy: async () => ({ ok: true, answer: { miner_name: "Telegraph general model" }, result: { matched: true }, receipt: { rail: "escrow", charged_usdc: 0.01 } }),
+});
+ok(s.matched === null && s.status_label === "no verdict", "sanctions LLM fallback ignored");
+s = await sanctionsCheck("Russia", { buy: async () => { throw new Error("daily Telegraph budget reached"); } });
+ok(s.status === "not run" && s.charged_usdc === 0, "sanctions budget refusal does not break assessment");
+s = await sanctionsCheck("Russia", { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
+ok(s.status === "failed" && s.charged_usdc === 0, "sanctions failed purchase reported");
+
 console.log(fail ? `${fail} failed` : "all ok");
 if (fail) process.exitCode = 1;
