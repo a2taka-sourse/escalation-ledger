@@ -1,6 +1,6 @@
-# Escalation Ledger
+﻿# Escalation Ledger
 
-**Telegraph Hackathon Season II · Apps & Agents · Mission 05 Conflict Intelligence**
+**Telegraph Hackathon Season II ﾂｷ Apps & Agents ﾂｷ Mission 05 Conflict Intelligence**
 
 Given a crisis between two states, Escalation Ledger returns the probability that it ends in full-scale war, and a receipt for every
 piece of intelligence it bought to get there.
@@ -14,21 +14,23 @@ piece of intelligence it bought to get there.
   Repeating the same topic reuses the purchase and the Jev answers (0.7 s instead of ~25 s).
 - **Validated base estimate (model v3).** The crisis is coded into the same anonymised format as 533 historical crises (ICB v16,
   1918-1989). Jev scores 10 Fearon-style bargaining factors; an ordinal model on the four ICB violence levels combines them with the power
-  balance and the two states' past crisis record (as-of; borrowed from horse-racing form lines). Out-of-time on 216 crises (1990-2021,
+  balance and the two states' past crisis record (as-of; borrowed from horse-racing form lines, with automatic dataset-coding `caveats` footnotes for edge-case dyads such as Ethiopia–Eritrea 1998–2000 vs 2020–22 Tigray war and post-2021 ICB v16 cutoffs). Out-of-time on 216 crises (1990-2021,
   pre-registered): log-lik -81.84 vs base rate -89.25 and power-only -87.88, Brier 0.118, AUC 0.71.
 - **What the news changes (not validated).** The agent buys recent news on Telegraph (`NEWS_SEARCH_GENERAL`, x402, test USDC), lets Jev
-  re-score with the news attached, and shows how far and why the estimate moved.
+  re-score with the news attached, and shows how far and why the estimate moved, including a grounded 1-line `because:` sentence extracted from the coverage for each moved factor.
 - **The agent checks what it bought.** A paid answer can be a generic LLM fallback, empty, unsourced or off-topic. Such an answer is not
   shown to the judge model; the agent buys once more with a narrower query (still under the budget caps) and the receipt lists every
   attempt, what was discarded and why, and what it cost (`news_check`, `src/newscheck.mjs`). Headlines from the documented "Pravda" disinformation network
   (`news-pravda.com`) are removed before the judge model reads them, and the removal is shown; other sources are not rated.
   The checks are mechanical, not a validated
   measure of news quality.
-- **Second source, disagreement left visible.** One headline from the accepted news is bought again as `FACT_CHECK_GENERAL`; the screen
+- **Second source — Touchstone / `livecert` pinned fact check, disagreement left visible.** One verifiable single claim (`extractCheckableClaim`, falling back to the primary headline clause) from the accepted news is bought again as `FACT_CHECK_GENERAL`, pinned to `livecert` via `/engine/v1/ask/livecert` (selected from `touchstone-main.vercel.app/api/pick/FACT_CHECK_GENERAL.json`); the screen
   says whether the fact check supports or disputes it, with its own receipt. Display only: neither estimate changes. One headline only, and
   the miner's cited sources are not verified by the app. A generic-model fallback counts as "no verdict".
+- **Third source — Sanctions screening (`SANCTIONS_SCREENING_MATCH_GENERAL`).** Screens a named actor (leader, military unit, state firm) when `sanctions_entity` is supplied; refuses bare country names (`BARE_STATE_NAMES`) before spending to prevent SDN substring/branch false positives (e.g. `"Ethiopia"` matching a charity branch).
 - **Receipt.** Telegraph `signal_hash` (verifiable at `/engine/v1/signal/{hash}`), x402 settlement transaction, payer, miner, price, latency,
   and the Jev cost.
+- **Priced Audit Dossier export.** One-click Markdown or JSON download bundling the validated base, unvalidated news shift + `because:` lines, disagreement band, and every Telegraph/Jev receipt.
 - **External benchmark (context only).** With ISO-3 codes, the app shows the latest open VIEWS forecast (Uppsala University & PRIO)
   for each party: P(>= 25 battle deaths per month) and predicted fatalities. A different quantity, never blended.
 - **Recorded violence (context only).** From UCDP: years of interstate armed conflict between the two states (1946-2025, Dyadic 26.1)
@@ -102,7 +104,7 @@ node bin/mcp-server.mjs              # stdio JSON-RPC 2.0 MCP server (4 tools: g
 Optional mainnet-readiness auth: set `API_KEYS=key1,key2` to require `X-API-Key` or `Authorization: Bearer <key>` on paid assessment endpoints (`POST /api/assess*`, `POST /api/confirm-simple`).
 
 ### Play tab (`/#play`)
-Three tutorial-short games powered by the frozen `model_v3.json` and prospective forecasts (`3x3 Flashpoint Sweeper`, `Underwriter's Desk`, `Black-Box Oracle`), with a consent-gated signature pad and 1200×630 PNG certificate generator.
+Three tutorial-short games powered by the frozen `model_v3.json` and prospective forecasts (`3x3 Flashpoint Sweeper`, `Underwriter's Desk`, `Black-Box Oracle`), with a consent-gated signature pad and 1200ﾃ・30 PNG certificate generator.
 
 ### Tests
 ```bash
@@ -134,7 +136,7 @@ node scripts/test-parity.mjs         # JS text == training text (749/749) and JS
 Real money spent building and validating this (as of 2026-11-20): about USD 0.12 of paid Jev (~2,080 calls). Telegraph spending is test USDC only.
 
 ## How far to trust it
-- **Validation** (`validation/icb/`): v1, the 下腦 game-theory engine (Fearon bargaining + quantal response) transplanted as-is, **failed**
+- **Validation** (`validation/icb/`): v1, the 荳玖・ game-theory engine (Fearon bargaining + quantal response) transplanted as-is, **failed**
   the pre-registered test (worse than the base rate). v2, a logistic layer on Jev's 10 items + power balance, **passed narrowly**:
   holdout log-likelihood -87.29 vs base rate -89.25 and power-only -87.88. It does **not** beat power-only on Brier or AUC, and its top
   quartile over-predicts war (0.37 vs 0.20 observed). Within 1918-1989 (leave-one-decade-out) the Jev items help clearly (+18 nats).
@@ -177,9 +179,9 @@ resolution rule written first, are frozen in `validation/prospective/` (`PREREG_
   (`docs/ISSUE_DRAFT_prediction_market_odds.md`).
 
 ## Repository map
-`server.mjs` HTTP server · `public/index.html` UI · `src/pipeline.mjs` assessment · `src/codes.mjs` coded-text builder ·
-`src/jev.mjs` Jev client + paid fallback · `src/model.mjs` frozen v3 model (`src/model/model_v3.json`, v2 kept for reference) · `src/rivalry.mjs` ICB crisis record · `src/telegraph.mjs` x402 purchases ·
-`src/budget.mjs` caps · `src/game.mjs` port of the 下腦 game (kept for reference; failed on real crises) · `validation/` all pre-registrations,
+`server.mjs` HTTP server ﾂｷ `public/index.html` UI ﾂｷ `src/pipeline.mjs` assessment ﾂｷ `src/codes.mjs` coded-text builder ﾂｷ
+`src/jev.mjs` Jev client + paid fallback ﾂｷ `src/model.mjs` frozen v3 model (`src/model/model_v3.json`, v2 kept for reference) ﾂｷ `src/rivalry.mjs` ICB crisis record ﾂｷ `src/telegraph.mjs` x402 purchases ﾂｷ
+`src/budget.mjs` caps ﾂｷ `src/game.mjs` port of the 荳玖・ game (kept for reference; failed on real crises) ﾂｷ `validation/` all pre-registrations,
 scripts and results.
 
 ## Data credit
