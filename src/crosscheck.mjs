@@ -24,14 +24,17 @@ export function readVerdict(purchase) {
 export async function crossCheck(newsText, { budget, buy = buyIntent } = {}) {
   const h = firstHeadline(newsText);
   if (!h) return { status: "not run", reason: "no headline found in the news answer", charged_usdc: 0 };
+  const slug = process.env.FACT_CHECK_SLUG || "livecert";
   let p;
-  try { p = await buy(INTENT, { claim: h.claim }, { budget, timeoutMs: 30000 }); }
-  catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), claim: h.claim, headline_from: h.domain, charged_usdc: 0 }; }
+  try { p = await buy(INTENT, { claim: h.claim }, { budget, timeoutMs: 30000, slug }); }
+  catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), claim: h.claim, headline_from: h.domain, pinned_slug: slug, charged_usdc: 0 }; }
   const rc = p.receipt || {}, r = p.result || {};
   const charged = rc.rail === "escrow" ? (rc.charged_usdc || 0) : (rc.settlement_tx ? 0.01 : 0);
-  if (!p.ok) return { status: "failed", reason: String(p.error).slice(0, 200), claim: h.claim, headline_from: h.domain, charged_usdc: charged, receipt: rc };
+  if (!p.ok) return { status: "failed", reason: String(p.error).slice(0, 200), claim: h.claim, headline_from: h.domain, pinned_slug: slug, charged_usdc: charged, receipt: rc };
   return {
     status: "bought", agreement: readVerdict(p), claim: h.claim, headline_from: h.domain,
+    pinned_slug: rc.pinned_slug ?? slug,
+    pick_source: "touchstone-main.vercel.app/api/pick/FACT_CHECK_GENERAL.json",
     miner_verdict: r.verdict ?? null, miner_reasoning: r.reasoning ? String(r.reasoning).slice(0, 600) : null,
     miner_sources: Array.isArray(r.sources) ? r.sources.slice(0, 8).map(s => String(s).slice(0, 200)) : [],
     miner: p.answer?.miner_name ?? p.answer?.miner_id ?? null, charged_usdc: charged, receipt: rc, used_in_estimate: false,

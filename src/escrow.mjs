@@ -20,13 +20,14 @@ const b64json = h => { try { return h ? JSON.parse(Buffer.from(h, "base64").toSt
  * body: { intent, params } or { query }, plus max_budget_usdc (uUSDC). Returns { ok, status, answer, receipts[], first_receipt, error }.
  * Never throws on payment/network failure.
  */
-export async function askEscrow(body, { timeoutMs = 60000 } = {}) {
+export async function askEscrow(body, { timeoutMs = 60000, slug = null } = {}) {
   const acct = account();
   const json = { "Content-Type": "application/json" };
   const raw = JSON.stringify(body);
+  const endpoint = slug ? `${NODE}/engine/ask/${encodeURIComponent(slug)}` : `${NODE}/engine/v1/ask`;
   let challenge;
   try {
-    challenge = await fetch(`${NODE}/engine/v1/ask`, { method: "POST", headers: json, body: raw, signal: AbortSignal.timeout(20000) }).then(r => r.json());
+    challenge = await fetch(endpoint, { method: "POST", headers: json, body: raw, signal: AbortSignal.timeout(20000) }).then(r => r.json());
   } catch (e) { return { ok: false, error: `challenge: ${e.message}` }; }
   const escrow = challenge?.accepts?.find(a => a.scheme === "escrow");
   if (!escrow) return { ok: false, error: `no escrow option in challenge: ${JSON.stringify(challenge).slice(0, 200)}` };
@@ -49,13 +50,13 @@ export async function askEscrow(body, { timeoutMs = 60000 } = {}) {
   const t0 = Date.now();
   let res, answer;
   try {
-    res = await fetch(`${NODE}/engine/v1/ask`, { method: "POST", headers: { ...json, "X-PAYMENT": payment }, body: raw, signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetch(endpoint, { method: "POST", headers: { ...json, "X-PAYMENT": payment }, body: raw, signal: AbortSignal.timeout(timeoutMs) });
     answer = await res.json().catch(() => null);
   } catch (e) { return { ok: false, error: `ask: ${e.message}`, authorized_uusdc: authorization.value }; }
   const first = b64json(res.headers.get("x-payment-response"));
   const rows = answer?.fulfillment?.payments ?? (first ? [first] : []);
   const out = {
-    ok: res.status === 200, status: res.status, latency_ms: Date.now() - t0, answer,
+    ok: res.status === 200, status: res.status, latency_ms: Date.now() - t0, answer, pinned_slug: slug || null,
     authorized_uusdc: authorization.value, network: escrow.network, diamond: escrow.payTo, payer: acct.address,
     first_receipt: first, receipts: rows,
     charged_uusdc: rows.reduce((a, r) => a + Number(r.amount_uusdc ?? r.amount ?? 0), 0),

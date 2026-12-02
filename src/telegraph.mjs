@@ -40,16 +40,19 @@ export const RAIL = process.env.TELEGRAPH_RAIL || "escrow";
 const MAX_BUDGET_UUSDC = Number(process.env.TELEGRAPH_MAX_BUDGET_UUSDC || 30000); // multi-miner ask budget, $0.03
 
 /** Buys one intent. Returns { ok, result, receipt } or { ok:false, error, receipt } — never throws on network/payment failure. */
-export async function buyIntent(intent, params, { budget, timeoutMs = 60000 } = {}) {
+export async function buyIntent(intent, params, { budget, timeoutMs = 60000, slug = null } = {}) {
   if (RAIL === "escrow") {
     const { askEscrow } = await import("./escrow.mjs");
     await budget.reserve("telegraph", MAX_BUDGET_UUSDC / 1e6);
     const t0 = Date.now();
-    const r = await askEscrow({ intent, params, max_budget_usdc: MAX_BUDGET_UUSDC }, { timeoutMs });
+    let r = await askEscrow({ intent, params, max_budget_usdc: MAX_BUDGET_UUSDC }, { timeoutMs, slug });
+    if (!r.ok && slug && !/no escrow option|insufficient escrow/i.test(r.error || "")) {
+      r = await askEscrow({ intent, params, max_budget_usdc: MAX_BUDGET_UUSDC }, { timeoutMs, slug: null });
+    }
     if (r.charged_uusdc > 0) await budget.settle("telegraph", r.charged_uusdc / 1e6);
     const a = r.answer || {};
     const receipt = {
-      rail: "escrow", intent, params, http: r.status ?? null, latency_ms: Date.now() - t0, network: r.network ?? null,
+      rail: "escrow", intent, params, pinned_slug: r.pinned_slug ?? null, http: r.status ?? null, latency_ms: Date.now() - t0, network: r.network ?? null,
       payer: r.payer ?? null, diamond: r.diamond ?? null, authorized_usdc: Number(r.authorized_uusdc || 0) / 1e6,
       charged_usdc: r.charged_uusdc / 1e6,
       signal_hash: a.signal_hash ?? null, verify_url: a.signal_hash ? `${NODE}/engine/v1/signal/${a.signal_hash}` : null,
