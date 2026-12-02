@@ -121,6 +121,18 @@
   .lstep { padding:6px 10px; border-radius:6px; background:#fff; border:1px solid #e2e8f0; color:#64748b; }
   .lstep.active { border-color:#1d4ed8; color:#0f172a; font-weight:600; background:#eff6ff; }
   .lstep.done { border-color:#bbf7d0; color:#166534; background:#f0fdf4; }
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .grid, .row { grid-template-columns: 1fr !important; }
+    .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+    .views button { padding: 10px 6px; font-size: 13px; text-align: center; }
+    .q-chip { flex: 1 1 calc(50% - 8px); min-height: 44px; font-size: 14px; text-align: center; }
+    input, select, button { font-size: 16px; }
+    .loading-card { padding: 14px; }
+    .loading-head { font-size: 15px; flex-wrap: wrap; }
+    .lsteps { font-size: 13px; }
+    .hero .p, .card .p { font-size: 36px; }
+  }
   body.shortsmode { background:#09111c; }
   body.shortsmode main { max-width:430px; padding:0 10px 24px; }
   body.shortsmode .hdr { margin:0 -10px 10px; padding:12px 10px 10px; }
@@ -262,10 +274,15 @@ function quickRun() {
   const f = $("#s").elements;
   f.attacker_name.value = a; f.defender_name.value = d; f.topic.value = "military tension"; f.attacker_iso.value = ""; f.defender_iso.value = "";
   $("#out").innerHTML = "";
-  $("#qmsg").textContent = "Buying the news and reading it… (~20-40 s)";
-  new MutationObserver((_, o) => { const m = $("#smsg").textContent; if (m) $("#qmsg").textContent = m; else { $("#qmsg").textContent = $("#cf") ? "Now check three facts below and press Confirm." : "Done. See below."; $("#out").scrollIntoView({ behavior: "smooth" }); o.disconnect(); } })
-    .observe($("#smsg"), { childList: true });
+  $("#qmsg").innerHTML = `<span class="pill accent">Running ${esc(a)} → ${esc(d)} — live progress below ↓</span>`;
+  new MutationObserver((_, o) => {
+    const err = $("#smsg").textContent.trim();
+    if (err) { $("#qmsg").textContent = err; o.disconnect(); return; }
+    if ($("#cf")) { $("#qmsg").innerHTML = `<span class="pill ok">Step 1 done — review the 3 codes below and click Confirm.</span>`; $("#out").scrollIntoView({ behavior: "smooth", block: "nearest" }); o.disconnect(); }
+    else if ($(".hero")) { $("#qmsg").innerHTML = `<span class="pill ok">Assessment ready below.</span>`; $("#out").scrollIntoView({ behavior: "smooth", block: "nearest" }); o.disconnect(); }
+  }).observe($("#out"), { childList: true });
   $("#s").requestSubmit();
+  setTimeout(() => $("#out").scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
 }
 // Switching views only changes what is visible: a request in flight keeps running and nothing is reloaded or bought again.
 function setView(mode) {
