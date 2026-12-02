@@ -24,7 +24,7 @@ export async function askEscrow(body, { timeoutMs = 60000, slug = null } = {}) {
   const acct = account();
   const json = { "Content-Type": "application/json" };
   const raw = JSON.stringify(body);
-  const endpoint = slug ? `${NODE}/engine/ask/${encodeURIComponent(slug)}` : `${NODE}/engine/v1/ask`;
+  const endpoint = slug ? `${NODE}/engine/v1/ask/${encodeURIComponent(slug)}` : `${NODE}/engine/v1/ask`;
   let challenge;
   try {
     challenge = await fetch(endpoint, { method: "POST", headers: json, body: raw, signal: AbortSignal.timeout(20000) }).then(r => r.json());
