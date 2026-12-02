@@ -2,7 +2,7 @@
 // Every response carries an X-Request-Id; every request writes one JSON log line (no secrets, no request body).
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { assess, assessSimple, confirmSimple, InputError, BudgetError, UpstreamError, VALIDATION } from "./src/pipeline.mjs";
 import { checkDelivery } from "./src/ledger.mjs";
 import { Budget } from "./src/budget.mjs";
@@ -17,6 +17,20 @@ const PLAY_CASES = loadCases();
 const PORT = Number(process.env.PORT || 8787);
 let busy = 0;
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);
+
+// Optional API key gate (Mainnet readiness). When API_KEYS is unset, public demo remains open.
+const API_KEYS = new Set(String(process.env.API_KEYS || "").split(",").map(s => s.trim()).filter(Boolean));
+function authOk(req) {
+  if (API_KEYS.size === 0) return true;
+  const raw = String(req.headers["x-api-key"] || req.headers.authorization?.replace(/^Bearer\s+/i, "") || "").trim();
+  if (!raw) return false;
+  const a = Buffer.from(raw);
+  for (const k of API_KEYS) {
+    const b = Buffer.from(k);
+    if (a.length === b.length && timingSafeEqual(a, b)) return true;
+  }
+  return false;
+}
 
 // Per-client sliding-window rate limit for paid assessments (in memory; resets on restart).
 // Known limit: keyed on the first X-Forwarded-For entry, which a client can set; daily spending caps remain the real backstop.
@@ -78,7 +92,7 @@ createServer(async (req, res) => {
       return send(200, { TRIGGR, ISSUE, PC, REGIME, AGE, TERRIT, NUCLEAR, ALLY, SIZEDU, POWER: Object.keys(POWER), GEO: Object.keys(GEO) });
     }
     if (req.method === "GET" && url.pathname === "/api/status")
-      return send(200, { budget: await budget.status(), model: MODEL_V3_INFO, validation: VALIDATION, payer: payerAddress(), payment_network: NETWORK });
+      return send(200, { budget: await budget.status(), model: MODEL_V3_INFO, validation: VALIDATION, payer: payerAddress(), payment_network: NETWORK, auth_required: API_KEYS.size > 0 });
     if (req.method === "GET" && url.pathname === "/api/ledger-check") {
       const q = url.searchParams;
       const r = await checkDelivery(q.get("epoch"), q.get("hash"), { payer: payerAddress(), intent: q.get("intent") || undefined,
@@ -87,6 +101,7 @@ createServer(async (req, res) => {
       return send(200, r);
     }
     if (req.method === "POST" && url.pathname === "/api/confirm-simple") {
+      if (!authOk(req)) { meta.kind = "auth"; return send(401, { error: "API key required", kind: "auth", request_id: id }); }
       // the draft's news is reused and its fact check is bought at most once per draft, so this does not consume the per-client rate limit
       if (busy >= MAX_CONCURRENT) { meta.kind = "busy"; return send(429, { error: "busy, try again in a minute", kind: "busy", request_id: id }); }
       busy++;
@@ -98,6 +113,7 @@ createServer(async (req, res) => {
       } finally { busy--; }
     }
     if (req.method === "POST" && (url.pathname === "/api/assess" || url.pathname === "/api/assess-simple")) {
+      if (!authOk(req)) { meta.kind = "auth"; return send(401, { error: "API key required", kind: "auth", request_id: id }); }
       if (!rateOk(req)) { meta.kind = "rate"; return send(429, { error: `rate limit: ${RATE_PER_HOUR} assessments per hour per client`, kind: "rate", request_id: id }); }
       if (busy >= MAX_CONCURRENT) { meta.kind = "busy"; return send(429, { error: "busy, try again in a minute", kind: "busy", request_id: id }); }
       busy++;

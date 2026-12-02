@@ -92,6 +92,18 @@ Example result (2026-11-20, China -> Taiwan, show of force): base 10.3 %, news s
 `0x929cf99cfe04fa1e4a422843a77bd8bea74e4275a1b046d12e1b8d61ca3df72f`, settlement tx
 `0x11ca7886372d1483eb319dcee867bdd561fef14a30acedad9d23a2316da6b586` (Base Sepolia), 21.5 s.
 
+### CLI & MCP server (zero dependencies)
+```bash
+node bin/escalation-cli.mjs status
+node bin/escalation-cli.mjs oracle --J2 high --J8 low
+node bin/escalation-cli.mjs assess China Taiwan --topic "live-fire drills"
+node bin/mcp-server.mjs              # stdio JSON-RPC 2.0 MCP server (4 tools: get_status, list_prospective_forecasts, probe_escalation_model, assess_crisis)
+```
+Optional mainnet-readiness auth: set `API_KEYS=key1,key2` to require `X-API-Key` or `Authorization: Bearer <key>` on paid assessment endpoints (`POST /api/assess*`, `POST /api/confirm-simple`).
+
+### Play tab (`/#play`)
+Three tutorial-short games powered by the frozen `model_v3.json` and prospective forecasts (`3x3 Flashpoint Sweeper`, `Underwriter's Desk`, `Black-Box Oracle`), with a consent-gated signature pad and 1200×630 PNG certificate generator.
+
 ### Tests
 ```bash
 npm test                             # 22 offline checks: spending guard, news-shift labels, OpenAPI contract (also run by CI)

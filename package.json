@@ -2,8 +2,12 @@
   "name": "escalation-ledger",
   "version": "0.1.0",
   "description": "Telegraph H2 mission 05: probability of full-scale war with a receipt for every purchased input",
+  "bin": {
+    "escalation-ledger": "./bin/escalation-cli.mjs",
+    "escalation-ledger-mcp": "./bin/mcp-server.mjs"
+  },
   "scripts": {
-    "test": "node scripts/test-budget.mjs && node scripts/test-shift.mjs && node scripts/test-contract.mjs && node scripts/test-ucdp.mjs && node scripts/test-newscheck.mjs && node scripts/test-crosscheck.mjs && node scripts/test-play.mjs",
+    "test": "node scripts/test-budget.mjs && node scripts/test-shift.mjs && node scripts/test-contract.mjs && node scripts/test-ucdp.mjs && node scripts/test-newscheck.mjs && node scripts/test-crosscheck.mjs && node scripts/test-play.mjs && node scripts/test-cli-mcp.mjs",
     "start": "node server.mjs"
   },
   "license": "MIT",
