@@ -113,6 +113,14 @@
   .uw-delta.dn { background:rgba(251,113,133,.2); color:#fb7185; }
   .oracle-dial { font:700 64px/1 var(--head); color:#fbbf24; margin:8px 0 4px; animation:popIn .25s ease; }
   .sig-pad { border:1px solid var(--line); border-bottom:2px solid var(--fg); background:#fff; touch-action:none; cursor:crosshair; display:block; max-width:100%; }
+  .loading-card { border:2px solid #93c5fd; background:#f8fbff; padding:18px; border-radius:8px; margin-top:14px; }
+  .loading-head { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:700; color:#0f172a; }
+  .spin { width:22px; height:22px; border:3px solid #bfdbfe; border-top-color:#1d4ed8; border-radius:50%; animation:spin .8s linear infinite; flex:0 0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .lsteps { list-style:none; margin:12px 0 8px; padding:0; display:grid; gap:6px; font-size:14px; }
+  .lstep { padding:6px 10px; border-radius:6px; background:#fff; border:1px solid #e2e8f0; color:#64748b; }
+  .lstep.active { border-color:#1d4ed8; color:#0f172a; font-weight:600; background:#eff6ff; }
+  .lstep.done { border-color:#bbf7d0; color:#166534; background:#f0fdf4; }
   body.shortsmode { background:#09111c; }
   body.shortsmode main { max-width:430px; padding:0 10px 24px; }
   body.shortsmode .hdr { margin:0 -10px 10px; padding:12px 10px 10px; }
@@ -487,16 +495,42 @@ function render(r) {
     <details><summary class="muted">Exact text Jev judged (base)</summary><pre>${esc(JSON.stringify(r.base.state, null, 1))}</pre></details>
   </div>`;
 }
+function showLoading(mode) {
+  const isDraft = mode === "draft";
+  const title = isDraft ? "Step 1 of 2 — Buying live news & auto-coding crisis variables" : "Step 2 of 2 — Computing validated base & paid cross-checks";
+  const steps = isDraft
+    ? ["Buying fresh news on Telegraph escrow", "Checking source quality & relevance", "Auto-coding ICB trigger, issue & setting with Jev"]
+    : ["Running 3 independent Jev passes on anonymized ICB state", "Measuring unvalidated live-news shift + rationale", "Running livecert fact check & ledger receipts"];
+  const note = isDraft
+    ? "Usually takes 10–20s. You will review the 3 key codes before the probability is computed."
+    : "Usually takes 15–25s. Base probability and live news shift are computed separately.";
+  const t0 = Date.now();
+  $("#out").innerHTML = `<div class="loading-card" role="status" aria-live="polite">
+    <div class="loading-head"><span class="spin"></span><span>${esc(title)}</span><span id="ltimer" class="mono muted" style="margin-left:auto;font-size:13px">0s</span></div>
+    <ul class="lsteps">${steps.map((s, i) => `<li class="lstep${i === 0 ? " active" : ""}" data-i="${i}">${i + 1}. ${esc(s)}</li>`).join("")}</ul>
+    <div class="muted" style="font-size:13px">${esc(note)}</div>
+  </div>`;
+  const iv = setInterval(() => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    const tm = $("#ltimer"); if (tm) tm.textContent = `${sec}s`;
+    const activeIdx = sec < 4 ? 0 : sec < 9 ? 1 : 2;
+    document.querySelectorAll(".lstep").forEach((el, i) => {
+      el.className = "lstep" + (i < activeIdx ? " done" : i === activeIdx ? " active" : "");
+    });
+  }, 500);
+  return () => clearInterval(iv);
+}
 $("#f").onsubmit = async e => {
   e.preventDefault();
-  $("#go").disabled = true; $("#msg").textContent = "buying intelligence and asking Jev…";
+  $("#go").disabled = true; $("#msg").textContent = "";
+  const stop = showLoading("assess");
   try {
     const r = await fetch("/api/assess", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(collect()) });
     const j = await r.json();
-    if (!r.ok) { $("#msg").textContent = `${r.status}: ${j.error}`; return; }
-    $("#msg").textContent = ""; render(j);
-  } catch (err) { $("#msg").textContent = String(err); }
-  finally { $("#go").disabled = false; }
+    if (!r.ok) { $("#msg").textContent = `${r.status}: ${j.error}`; $("#out").innerHTML = ""; return; }
+    render(j);
+  } catch (err) { $("#msg").textContent = String(err); $("#out").innerHTML = ""; }
+  finally { stop(); $("#go").disabled = false; }
 };
 function confirmCard(d) {
   const o = window.OPTS || {};
@@ -515,13 +549,15 @@ function confirmCard(d) {
   $("#cf").onsubmit = async e => {
     e.preventDefault();
     const f = $("#cf").elements, codes = { triggr: f.triggr.value, issue: f.issue.value, pc: f.pc.value };
-    $("#cgo").disabled = true; $("#cmsg").textContent = "asking Jev with the confirmed codes…";
+    $("#cgo").disabled = true; $("#cmsg").textContent = "";
+    const stop = showLoading("assess");
     try {
       const r = await fetch("/api/confirm-simple", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ draft_id: d.draft_id, codes }) });
       const j = await r.json();
       if (!r.ok) { $("#cmsg").textContent = `${r.status}: ${j.error}`; $("#cgo").disabled = false; return; }
       render(j);
     } catch (err) { $("#cmsg").textContent = String(err); $("#cgo").disabled = false; }
+    finally { stop(); }
   };
 }
 async function checkLedger(btn, epoch, hash, usdc, intent) {
@@ -535,14 +571,15 @@ async function checkLedger(btn, epoch, hash, usdc, intent) {
 $("#s").onsubmit = async e => {
   e.preventDefault();
   const body = Object.fromEntries([...$("#s").elements].filter(el => el.name && el.value).map(el => [el.name, el.value]));
-  $("#sgo").disabled = true; $("#smsg").textContent = "buying the news on Telegraph, coding it with Jev…";
+  $("#sgo").disabled = true; $("#smsg").textContent = "";
+  const stop = showLoading("draft");
   try {
     const r = await fetch("/api/assess-simple", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
     const j = await r.json();
-    if (!r.ok) { $("#smsg").textContent = `${r.status}: ${j.error}`; return; }
-    $("#smsg").textContent = ""; j.stage === "draft" ? confirmCard(j) : render(j);
-  } catch (err) { $("#smsg").textContent = String(err); }
-  finally { $("#sgo").disabled = false; }
+    if (!r.ok) { $("#smsg").textContent = `${r.status}: ${j.error}`; $("#out").innerHTML = ""; return; }
+    j.stage === "draft" ? confirmCard(j) : render(j);
+  } catch (err) { $("#smsg").textContent = String(err); $("#out").innerHTML = ""; }
+  finally { stop(); $("#sgo").disabled = false; }
 };
 function exportAudit(fmt) {
   const r = window.__lastResult;
