@@ -350,7 +350,7 @@ function hero(r) {
   const adj = r.news_adjusted, c = r.cross_check, s = r.sanctions_check, tp = r.telegraph_purchase || {};
   const bgSlug = PAIR_BG[`${r.parties.attacker}|${r.parties.defender}`];
   const bgCls = bgSlug ? " has-bg" : "";
-  const bgStyle = bgSlug ? ` style="background-image:linear-gradient(rgba(11,16,32,.80),rgba(11,16,32,.88)),url('/pairs/${bgSlug}.webp')"` : "";
+  const bgStyle = bgSlug ? ` style="background-image:linear-gradient(rgba(11,16,32,.42),rgba(11,16,32,.60)),url('/pairs/${bgSlug}.webp')"` : "";
   const news = adj.unavailable ? "news: unavailable" : `news: ${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${adj.shift.level} (not validated)`;
   const newsCls = adj.unavailable ? "warn" : (adj.shift.direction === "up" ? "accent" : "ok");
   const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
