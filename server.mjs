@@ -67,6 +67,8 @@ createServer(async (req, res) => {
   try {
     if (req.method === "GET" && url.pathname === "/") return send(200, readFileSync("public/index.html", "utf8"), "text/html; charset=utf-8");
     if (req.method === "GET" && url.pathname === "/play.js") return send(200, readFileSync("public/play.js", "utf8"), "application/javascript; charset=utf-8");
+    const pairImg = url.pathname.match(/^\/pairs\/(china-taiwan|russia-ukraine|israel-iran|india-pakistan|ethiopia-eritrea|north-korea-south-korea)\.webp$/);
+    if (req.method === "GET" && pairImg) { res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" }); return res.end(readFileSync(`public/pairs/${pairImg[1]}.webp`)); }
     if (req.method === "GET" && url.pathname === "/api/play/init")
       return send(200, { cases: PLAY_CASES, challenges: ORACLE_CHALLENGES, ledger: await playLedger.status() });
     if (req.method === "POST" && url.pathname === "/api/play/event") {
