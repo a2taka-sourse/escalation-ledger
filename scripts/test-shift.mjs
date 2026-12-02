@@ -13,3 +13,10 @@ const m = movedFactors(
   [{ feature: "J4", label: "commitment", contribution: -0.5 }, { feature: "J9", label: "other", contribution: 0.1 }, { feature: "POWDIS50", label: "power", contribution: 0.3 }],
   [{ feature: "J4", label: "commitment", contribution: 0.2 }, { feature: "J9", label: "other", contribution: 0.9 }, { feature: "POWDIS50", label: "power", contribution: 0.3 }]);
 ok(m[0].feature === "J9" && m[0].change === 0.8 && m[1].feature === "J4" && !m.find(x => x.feature === "POWDIS50"), "moved factors ranked, power excluded");
+const mWithReason = movedFactors(
+  [{ feature: "J9", label: "other", contribution: 0 }],
+  [{ feature: "J9", label: "other", contribution: 1.6 }],
+  3,
+  "\"Horn of Africa update\" (reuters.com, 2026). Eritrea mobilised troops along the disputed border overnight."
+);
+ok(mWithReason[0].because && mWithReason[0].because.includes("mobilised troops"), "movedFactors extracts grounded because line");

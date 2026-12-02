@@ -12,6 +12,26 @@ export function firstHeadline(text) {
   return { claim, domain: m[2].toLowerCase() };
 }
 
+const CHECKABLE_VERB = /\b(mobilised|mobilized|deployed|struck|fired|signed|seized|closed|accused|announced|sanctioned|crossed|launched|agreed|rejected|ordered|withdrew|blocked|clashed|killed|arrested|bombed|shelled|invaded|occupied|moved troops|sent troops|conducted|warned)\b/i;
+
+/** Pull one concrete verifiable claim (6-30 words) from the news answer, falling back to the primary headline clause. */
+export function extractCheckableClaim(text) {
+  const h = firstHeadline(text);
+  const raw = String(text || "").replace(/\([a-z0-9.-]+\.[a-z]{2,}[^)]*\)/gi, "").replace(/^\s*[-*•]\s+/gm, "");
+  const sentences = raw.split(/(?<=[.!?])\s+|\n+/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  for (const s of sentences) {
+    if (s.endsWith("?") || /^(?:opinion|analysis|why)\s*[: ]/i.test(s)) continue;
+    const primary = s.split(/\s+(?:\||—|;)\s+/)[0].replace(/^["“]|["”]$/g, "").trim();
+    const words = primary.split(/\s+/).length;
+    if (words >= 6 && words <= 30 && CHECKABLE_VERB.test(primary)) {
+      return { claim: primary, domain: h?.domain ?? null, claim_source: "extracted_claim" };
+    }
+  }
+  if (!h) return null;
+  const primaryHeadline = h.claim.split(/\s+(?:\||—|–)\s+/)[0].trim();
+  return { claim: primaryHeadline || h.claim, domain: h.domain, claim_source: "headline" };
+}
+
 export function readVerdict(purchase) {
   const a = purchase?.answer || {}, r = purchase?.result || {};
   if (/^openai$/i.test(String(a.miner_id || "")) || /general model/i.test(String(a.miner_name || ""))) return "no verdict";
@@ -24,17 +44,17 @@ export function readVerdict(purchase) {
 
 /** Never throws: a failed or unaffordable second source leaves the assessment unchanged. */
 export async function crossCheck(newsText, { budget, buy = buyIntent } = {}) {
-  const h = firstHeadline(newsText);
+  const h = extractCheckableClaim(newsText);
   if (!h) return { status: "not run", reason: "no headline found in the news answer", charged_usdc: 0 };
   const slug = process.env.FACT_CHECK_SLUG || "livecert";
   let p;
   try { p = await buy(INTENT, { claim: h.claim }, { budget, timeoutMs: 30000, slug }); }
-  catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), claim: h.claim, headline_from: h.domain, pinned_slug: slug, charged_usdc: 0 }; }
+  catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), claim: h.claim, claim_source: h.claim_source, headline_from: h.domain, pinned_slug: slug, charged_usdc: 0 }; }
   const rc = p.receipt || {}, r = p.result || {};
   const charged = rc.rail === "escrow" ? (rc.charged_usdc || 0) : (rc.settlement_tx ? 0.01 : 0);
-  if (!p.ok) return { status: "failed", reason: String(p.error).slice(0, 200), claim: h.claim, headline_from: h.domain, pinned_slug: slug, charged_usdc: charged, receipt: rc };
+  if (!p.ok) return { status: "failed", reason: String(p.error).slice(0, 200), claim: h.claim, claim_source: h.claim_source, headline_from: h.domain, pinned_slug: slug, charged_usdc: charged, receipt: rc };
   return {
-    status: "bought", agreement: readVerdict(p), claim: h.claim, headline_from: h.domain,
+    status: "bought", agreement: readVerdict(p), claim: h.claim, claim_source: h.claim_source, headline_from: h.domain,
     pinned_slug: rc.pinned_slug ?? slug,
     pick_source: "touchstone-main.vercel.app/api/pick/FACT_CHECK_GENERAL.json",
     miner_verdict: r.verdict ?? null, miner_reasoning: r.reasoning ? String(r.reasoning).slice(0, 600) : null,

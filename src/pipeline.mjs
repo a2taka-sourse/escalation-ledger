@@ -176,7 +176,7 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
     adjusted = {
       validated: false,
       shift: classifyShift(delta),                       // what the UI shows: direction + level only
-      moved_by: movedFactors(base.contributions, adj.contributions),
+      moved_by: movedFactors(base.contributions, adj.contributions, 3, purchase.result.answer),
       sources: purchase.result.sources ?? null,
       jev_spread: newsJev.spread, jev_models: newsJev.models, jev_cost_usd: newsJev.cost_usd,
       raw: { p_war: adj.p_war, delta_vs_base: delta, contributions: adj.contributions,
@@ -221,10 +221,47 @@ export function classifyShift(delta) {
     bands_pts: "negligible <3, small 3-10, moderate 10-25, large >=25" };
 }
 
+const SHIFT_KEYWORDS = {
+  J9: /\b(mobilis|mobiliz|troop|border|port|sea|proxy|militia|sanction|ceasefire|alliance|coup|drone|airstrike|blockade|missile|nuclear|warning|ultimatum|escalat)/i,
+  generic: /\b(mobilis|mobiliz|troop|border|port|sea|proxy|militia|sanction|ceasefire|alliance|coup|drone|airstrike|blockade|missile|nuclear|warning|ultimatum|escalat)/i,
+  J1: /\b(territory|homeland|prestige|sovereignty|survival|identity|sacred|claim|annex)/i,
+  J2: /\b(territory|homeland|prestige|sovereignty|survival|identity|sacred|defend)/i,
+  J3: /\b(intelligence|miscalculat|opaque|surprise|turmoil|uncertain|resolve|signal)/i,
+  J4: /\b(shift|rising|declining|deal|promise|rearm|buildup|window|wait)/i,
+  J5: /\b(indivisible|capital|corridor|port|independence|split|negotiat)/i,
+  J6: /\b(leader|regime|domestic|election|survival|coup|elite|patronage)/i,
+  J7: /\b(leader|regime|domestic|election|survival|coup|lose|oust)/i,
+  J8: /\b(military|army|logistics|morale|cohesion|drone|artillery|capability)/i,
+  J10: /\b(cohesion|civil|fragment|recruit|mobilis|mobiliz|exhaust|protest)/i,
+};
+
+/** Extract one concise grounded sentence from newsText explaining why `feature` moved. */
+export function extractShiftReason(newsText, feature) {
+  const raw = String(newsText || "").trim();
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\([a-z0-9.-]+\.[a-z]{2,}[^)]*\)/gi, "")
+    .replace(/^\s*[-*•]\s+/gm, "");
+  const candidates = cleaned
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(s => s.replace(/\s+/g, " ").trim())
+    .filter(s => s.length >= 25 && !/^["“][^"”]+["”]$/.test(s) && !/^(sources?|note)\s*:/i.test(s));
+  if (!candidates.length) return null;
+  const rx = SHIFT_KEYWORDS[feature] || SHIFT_KEYWORDS.J9;
+  const best = candidates.find(s => rx.test(s)) || candidates[0];
+  return best.length > 160 ? best.slice(0, 157).trimEnd() + "..." : best;
+}
+
 /** factors whose log-odds contribution changed most between base and news runs */
-export function movedFactors(baseC, adjC, n = 3) {
+export function movedFactors(baseC, adjC, n = 3, newsText = "") {
   const b = Object.fromEntries(baseC.map(c => [c.feature, c]));
-  return adjC.map(c => ({ feature: c.feature, label: c.label, change: Number((c.contribution - (b[c.feature]?.contribution ?? 0)).toFixed(3)) }))
+  return adjC.map(c => ({
+    feature: c.feature,
+    label: c.label,
+    change: Number((c.contribution - (b[c.feature]?.contribution ?? 0)).toFixed(3)),
+    ...(newsText ? { because: extractShiftReason(newsText, c.feature) } : {}),
+  }))
     .filter(c => c.feature !== "POWDIS50")
     .sort((x, y) => Math.abs(y.change) - Math.abs(x.change)).slice(0, n);
 }

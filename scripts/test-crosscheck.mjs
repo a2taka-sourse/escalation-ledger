@@ -32,5 +32,9 @@ ok(s.status === "not run" && s.charged_usdc === 0, "sanctions budget refusal doe
 s = await sanctionsCheck("Garantex Europe", { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
 ok(s.status === "failed" && s.charged_usdc === 0, "sanctions failed purchase reported");
 
+const { extractCheckableClaim } = await import("../src/crosscheck.mjs");
+const ec = extractCheckableClaim('"Analysis: Horn of Africa tensions rise | Live updates" (reuters.com, 2026). Eritrea mobilised troops on the border this week.');
+ok(ec && ec.claim === "Eritrea mobilised troops on the border this week." && ec.claim_source === "extracted_claim", "extractCheckableClaim pulls verifiable claim");
+
 console.log(fail ? `${fail} failed` : "all ok");
 if (fail) process.exitCode = 1;

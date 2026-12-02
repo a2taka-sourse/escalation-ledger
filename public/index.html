@@ -458,14 +458,14 @@ function render(r) {
     <div class="card"><div class="tag ok">validated base estimate</div>
       <div class="p">${pct(r.base.p_war)}</div>
       ${r.base.rivalry ? (r.base.rivalry.matched === false ? `<div class="warn mono">${esc(r.base.rivalry.note)}</div>`
-        : `<div class="mono">record (ICB to ${r.base.rivalry.data_until}): ${r.base.rivalry.pair_crises} past crises between them, ${r.base.rivalry.pair_wars} became wars · defender ${r.base.rivalry.defender_crises} crises, ${r.base.rivalry.defender_wars} wars</div>`) : ""}
+        : `<div class="mono">record (ICB to ${r.base.rivalry.data_until}): ${r.base.rivalry.pair_crises} past crises between them, ${r.base.rivalry.pair_wars} became wars · defender ${r.base.rivalry.defender_crises} crises, ${r.base.rivalry.defender_wars} wars</div>${(r.base.rivalry.caveats || []).length ? `<div class="muted" style="font-size:12px;margin-top:4px">${r.base.rivalry.caveats.map(c => `Note: ${esc(c)}`).join("<br>")}</div>` : ""}`) : ""}
       <h4>Why (log-odds contributions)</h4><div class="legend"><span>← lowers war risk</span><span>raises war risk →</span></div>${bars(r.base.contributions)}
     </div>
     <div class="card"><div class="tag warn">what the news changes · not validated</div>
       ${adj.unavailable ? `<div class="p muted">—</div><div class="muted">Telegraph purchase failed: ${esc(adj.reason)}. The base estimate stands.</div>` : `
       <div class="p">${{ up: "↑", down: "↓", none: "→" }[adj.shift.direction]} ${esc(adj.shift.level)}</div>
       <h4>Moved most by the news</h4>
-      ${adj.moved_by.map(m => `<div class="bar"><span>${esc(m.label)}</span><span class="muted">${m.change > 0 ? "toward war" : "away from war"}</span><span class="mono">${m.change > 0 ? "+" : ""}${m.change.toFixed(2)}</span></div>`).join("")}
+      ${adj.moved_by.map(m => `<div class="bar"><span>${esc(m.label)}</span><span class="muted">${m.change > 0 ? "toward war" : "away from war"}</span><span class="mono">${m.change > 0 ? "+" : ""}${m.change.toFixed(2)}</span></div>${m.because ? `<div class="muted" style="font-size:12px;margin:-4px 0 6px 8px">because: ${esc(m.because)}</div>` : ""}`).join("")}
       ${adj.sources ? `<details><summary class="muted">News sources (as returned by the miner)</summary><pre>${esc(JSON.stringify(adj.sources, null, 1))}</pre></details>` : ""}`}
     </div>
   </div>
