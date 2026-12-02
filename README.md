@@ -1,6 +1,6 @@
-﻿# Escalation Ledger
+# Escalation Ledger
 
-**Telegraph Hackathon Season II ﾂｷ Apps & Agents ﾂｷ Mission 05 Conflict Intelligence**
+**Telegraph Hackathon Season II · Apps & Agents · Mission 05 Conflict Intelligence**
 
 Given a crisis between two states, Escalation Ledger returns the probability that it ends in full-scale war, and a receipt for every
 piece of intelligence it bought to get there.
@@ -104,7 +104,7 @@ node bin/mcp-server.mjs              # stdio JSON-RPC 2.0 MCP server (4 tools: g
 Optional mainnet-readiness auth: set `API_KEYS=key1,key2` to require `X-API-Key` or `Authorization: Bearer <key>` on paid assessment endpoints (`POST /api/assess*`, `POST /api/confirm-simple`).
 
 ### Play tab (`/#play`)
-Three tutorial-short games powered by the frozen `model_v3.json` and prospective forecasts (`3x3 Flashpoint Sweeper`, `Underwriter's Desk`, `Black-Box Oracle`), with a consent-gated signature pad and 1200ﾃ・30 PNG certificate generator.
+Three tutorial-short games powered by the frozen `model_v3.json` and prospective forecasts (`3x3 Flashpoint Sweeper`, `Underwriter's Desk`, `Black-Box Oracle`), with a consent-gated signature pad and 1200x630 PNG certificate generator.
 
 ### Tests
 ```bash
@@ -136,7 +136,7 @@ node scripts/test-parity.mjs         # JS text == training text (749/749) and JS
 Real money spent building and validating this (as of 2026-11-20): about USD 0.12 of paid Jev (~2,080 calls). Telegraph spending is test USDC only.
 
 ## How far to trust it
-- **Validation** (`validation/icb/`): v1, the 荳玖・ game-theory engine (Fearon bargaining + quantal response) transplanted as-is, **failed**
+- **Validation** (`validation/icb/`): v1, the 下腦 game-theory engine (Fearon bargaining + quantal response) transplanted as-is, **failed**
   the pre-registered test (worse than the base rate). v2, a logistic layer on Jev's 10 items + power balance, **passed narrowly**:
   holdout log-likelihood -87.29 vs base rate -89.25 and power-only -87.88. It does **not** beat power-only on Brier or AUC, and its top
   quartile over-predicts war (0.37 vs 0.20 observed). Within 1918-1989 (leave-one-decade-out) the Jev items help clearly (+18 nats).
@@ -179,9 +179,9 @@ resolution rule written first, are frozen in `validation/prospective/` (`PREREG_
   (`docs/ISSUE_DRAFT_prediction_market_odds.md`).
 
 ## Repository map
-`server.mjs` HTTP server ﾂｷ `public/index.html` UI ﾂｷ `src/pipeline.mjs` assessment ﾂｷ `src/codes.mjs` coded-text builder ﾂｷ
-`src/jev.mjs` Jev client + paid fallback ﾂｷ `src/model.mjs` frozen v3 model (`src/model/model_v3.json`, v2 kept for reference) ﾂｷ `src/rivalry.mjs` ICB crisis record ﾂｷ `src/telegraph.mjs` x402 purchases ﾂｷ
-`src/budget.mjs` caps ﾂｷ `src/game.mjs` port of the 荳玖・ game (kept for reference; failed on real crises) ﾂｷ `validation/` all pre-registrations,
+`server.mjs` HTTP server · `public/index.html` UI · `src/pipeline.mjs` assessment · `src/codes.mjs` coded-text builder ·
+`src/jev.mjs` Jev client + paid fallback · `src/model.mjs` frozen v3 model (`src/model/model_v3.json`, v2 kept for reference) · `src/rivalry.mjs` ICB crisis record · `src/telegraph.mjs` x402 purchases ·
+`src/budget.mjs` caps · `src/game.mjs` port of the 下腦 game (kept for reference; failed on real crises) · `validation/` all pre-registrations,
 scripts and results.
 
 ## Data credit
