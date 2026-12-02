@@ -22,10 +22,10 @@
   label { display:block; font-size:14px; color:var(--muted); margin-top:8px; }
   select, input { width:100%; padding:8px 10px; border:1px solid var(--line); border-bottom:2px solid var(--fg); border-radius:0; background:#fff; color:var(--fg); font:inherit; }
   button { margin-top:16px; padding:10px 20px; border:2px solid var(--fg); border-radius:3px; background:var(--fg); color:#fff; font:700 18px/1.2 var(--head); cursor:pointer; }
-  button:hover { background:var(--accent); border-color:var(--accent); }
+  button:hover { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
   button[disabled] { opacity:.5; cursor:wait; }
   button.alt { background:transparent; color:var(--fg); }
-  button.alt:hover { color:#fff; }
+  button.alt:hover { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
   :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   details > summary { cursor:pointer; margin:8px 0; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
@@ -45,7 +45,7 @@
   a { color:var(--accent); }
   .views { display:flex; margin:0 0 16px; border-bottom:2px solid var(--fg); }
   .views button { margin:0; border:0; border-radius:0; background:transparent; color:var(--muted); }
-  .views button:hover { color:var(--accent); }
+  .views button:hover { background:#1d4ed8; color:#fff; }
   .views button[aria-pressed="true"] { background:var(--fg); color:#fff; }
   body.quickview #s, body.quickview #full, body.quickview #out > :not(.hero):not(form) { display:none; }
   body:not(.quickview) .quick { display:none; }
@@ -78,7 +78,7 @@
   .q-btns button { margin-top:0; }
   .q-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
   .q-chip { margin:0; padding:5px 10px; font:600 13px/1.2 var(--body); border:1px solid var(--line); background:#fff; color:var(--fg); border-radius:2px; }
-  .q-chip:hover { border-color:var(--accent); color:var(--accent); background:#fff; }
+  .q-chip:hover { border-color:#1d4ed8; color:#fff; background:#1d4ed8; }
   .legend { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:4px 0 6px; }
   body.playview #s, body.playview #full, body.playview #out, body.playview .quick, body.playview .hero { display:none; }
   body:not(.playview) #play-root { display:none; }
@@ -91,7 +91,7 @@
   .play-stage .muted { color:#9fb3c8; }
   .play-stage .tag { color:#fff; }
   .play-stage button.alt { color:#e5ebf0; border-color:rgba(255,255,255,.28); }
-  .play-stage button.alt:hover { border-color:var(--accent); color:#fff; background:var(--accent); }
+  .play-stage button.alt:hover { border-color:#1d4ed8; color:#fff; background:#1d4ed8; }
   .stage-hook { font:700 28px/1.05 var(--head); letter-spacing:.02em; color:#fff; text-transform:uppercase; margin:2px 0 8px; }
   .prog-track { height:8px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; margin:8px 0 12px; }
   .prog-fill { height:100%; background:linear-gradient(90deg, #0d6b60, #22c55e); transition:width .25s ease; }
@@ -298,8 +298,7 @@ function hero(r) {
   const newsCls = adj.unavailable ? "warn" : (adj.shift.direction === "up" ? "accent" : "ok");
   const check = c?.status === "bought" ? `fact check: ${c.agreement}` : "fact check: unavailable";
   const checkCls = c?.status === "bought" ? (c.agreement === "supports" ? "ok" : "warn") : "";
-  const sanc = s?.status === "bought" ? `sanctions: ${s.status_label}` : "sanctions: unavailable";
-  const sancCls = s?.status === "bought" ? (s.matched === true ? "accent" : s.matched === false ? "ok" : "warn") : "";
+  const sancPill = s?.status === "bought" ? `<span class="pill ${s.matched === true ? "accent" : s.matched === false ? "ok" : "warn"}">${esc(`sanctions: ${s.status_label}`)}</span>` : "";
   const totalUsdc = r.cost?.telegraph_test_usdc ?? tp.charged_usdc ?? 0;
   const intents = ["News", ...(c?.status === "bought" ? ["Fact Check"] : []), ...(s?.status === "bought" ? ["Sanctions"] : [])].join(" + ");
   const verify = tp.verify_url ? `<a href="${esc(tp.verify_url)}" target="_blank" rel="noopener">Verify signal ↗</a>` : "";
@@ -307,7 +306,7 @@ function hero(r) {
     <div class="big">${pct(r.base.p_war)}</div><div>chance this crisis becomes a full-scale war</div>
     <div class="scale"><b style="left:19.3%"><span>average 19%</span></b><i style="left:${(100 * r.base.p_war).toFixed(1)}%"></i></div>
     <div class="ends"><span>0%</span><span>100%</span></div>
-    <div class="chips"><span class="pill ${newsCls}">${esc(news)}</span><span class="pill ${checkCls}">${esc(check)}</span><span class="pill ${sancCls}">${esc(sanc)}</span></div>
+    <div class="chips"><span class="pill ${newsCls}">${esc(news)}</span><span class="pill ${checkCls}">${esc(check)}</span>${sancPill}</div>
     <div class="receipt-strip"><span><b>Telegraph (${esc(tp.rail || "x402")})</b> · ${esc(intents)} · $${Number(totalUsdc).toFixed(2)} test USDC</span><span>${verify} · <a href="#" onclick="setView('detail');return false">Full receipt →</a></span></div>
   </div>`;
 }
@@ -412,7 +411,7 @@ function disagreementBand(r) {
       <span class="pill">base: ${pct(r.base.p_war)}</span>
       <span class="pill ${adj.unavailable ? "warn" : adj.shift.direction === "up" ? "accent" : "ok"}">news: ${esc(newsDir)}</span>
       <span class="pill ${fc === "supports" ? "ok" : fc === "unavailable" ? "" : "warn"}">fact check: ${esc(fc)}</span>
-      <span class="pill ${s?.matched === true ? "accent" : s?.matched === false ? "ok" : ""}">sanctions: ${esc(sanc)}</span>
+      ${s?.status === "bought" ? `<span class="pill ${s.matched === true ? "accent" : s.matched === false ? "ok" : ""}">sanctions: ${esc(sanc)}</span>` : ""}
     </div>
   </div>`;
 }

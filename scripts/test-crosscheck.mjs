@@ -17,17 +17,19 @@ ok(r.status === "not run" && r.charged_usdc === 0, "budget refusal does not brea
 r = await crossCheck(text, { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
 ok(r.status === "failed" && r.charged_usdc === 0, "failed purchase is reported");
 
-let s = await sanctionsCheck("Garantex Europe", {
+let s = await sanctionsCheck("Ethiopia", { buy: async () => { throw new Error("should not buy"); } });
+ok(s.status === "not run" && s.charged_usdc === 0, "bare state name refused before spending");
+s = await sanctionsCheck("Garantex Europe", {
   buy: async () => ({ ok: true, answer: { miner_name: "ChainSight" }, result: { matched: true, matches: ["GARANTEX EUROPE OU"], lists: ["OFAC SDN"], match_score: 0.892 }, receipt: { rail: "escrow", charged_usdc: 0.01 } }),
 });
 ok(s.status === "bought" && s.matched === true && s.status_label === "match" && s.charged_usdc === 0.01 && s.used_in_estimate === false, "sanctions match recorded without altering estimate");
-s = await sanctionsCheck("Russia", {
+s = await sanctionsCheck("Garantex Europe", {
   buy: async () => ({ ok: true, answer: { miner_name: "Telegraph general model" }, result: { matched: true }, receipt: { rail: "escrow", charged_usdc: 0.01 } }),
 });
 ok(s.matched === null && s.status_label === "no verdict", "sanctions LLM fallback ignored");
-s = await sanctionsCheck("Russia", { buy: async () => { throw new Error("daily Telegraph budget reached"); } });
+s = await sanctionsCheck("Garantex Europe", { buy: async () => { throw new Error("daily Telegraph budget reached"); } });
 ok(s.status === "not run" && s.charged_usdc === 0, "sanctions budget refusal does not break assessment");
-s = await sanctionsCheck("Russia", { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
+s = await sanctionsCheck("Garantex Europe", { buy: async () => ({ ok: false, error: "timeout", receipt: { rail: "escrow", charged_usdc: 0 } }) });
 ok(s.status === "failed" && s.charged_usdc === 0, "sanctions failed purchase reported");
 
 console.log(fail ? `${fail} failed` : "all ok");

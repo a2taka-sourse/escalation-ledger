@@ -164,7 +164,7 @@ export async function assess(input, { budget = new Budget(), saveDir = "receipts
   const sanctionsReused = Boolean(checked.sanctions);
   if (checked.accepted) {
     checked.cross ??= crossCheck(purchase.result.answer, { budget });
-    checked.sanctions ??= sanctionsCheck(names.attacker, { budget });
+    checked.sanctions ??= sanctionsCheck(input.sanctions_entity || null, { budget });
   }
   let adjusted = null;
   if (checked.accepted) {

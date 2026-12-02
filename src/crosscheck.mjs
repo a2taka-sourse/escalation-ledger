@@ -4,10 +4,12 @@ import { buyIntent } from "./telegraph.mjs";
 
 const INTENT = "FACT_CHECK_GENERAL";
 
-/** First `"title" (domain, date)` in the news answer, or null. */
+/** First `"title" (domain, date)` in the news answer, or null. Strips noisy prefixes like Breaking:/Analysis:. */
 export function firstHeadline(text) {
   const m = String(text || "").match(/"([^"]{12,300})"\s*\(([a-z0-9.-]+\.[a-z]{2,})[,)]/i);
-  return m ? { claim: m[1].replace(/\s*\(\d{4}\)\s*$/, "").trim(), domain: m[2].toLowerCase() } : null;
+  if (!m) return null;
+  const claim = m[1].replace(/^(?:breaking|analysis|opinion|watch|live)\s*:\s*/i, "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
+  return { claim, domain: m[2].toLowerCase() };
 }
 
 export function readVerdict(purchase) {
@@ -42,11 +44,20 @@ export async function crossCheck(newsText, { budget, buy = buyIntent } = {}) {
 }
 
 const SANCTIONS_INTENT = "SANCTIONS_SCREENING_MATCH_GENERAL";
+const BARE_STATE_NAMES = new Set([
+  "china", "taiwan", "india", "pakistan", "north korea", "south korea", "japan", "philippines",
+  "israel", "iran", "russia", "ukraine", "estonia", "turkey", "greece", "venezuela", "guyana",
+  "ethiopia", "eritrea", "azerbaijan", "armenia", "serbia", "kosovo", "thailand", "cambodia",
+  "united states", "united kingdom", "france", "germany", "syria", "iraq", "yemen", "sudan",
+]);
 
-/** Third paid source: screens the acting state/entity on Telegraph. Display only; never throws or alters estimates. */
+/** Third paid source: screens a named actor (leader, unit, state firm) on Telegraph. Refuses bare state names to avoid SDN branch false positives. */
 export async function sanctionsCheck(name, { budget, buy = buyIntent } = {}) {
   const target = String(name || "").trim();
-  if (!target) return { status: "not run", reason: "no entity name", charged_usdc: 0 };
+  if (!target) return { status: "not run", reason: "no named actor supplied (state-vs-state runs skip bare country names)", charged_usdc: 0 };
+  if (BARE_STATE_NAMES.has(target.toLowerCase())) {
+    return { status: "not run", reason: "bare state names are not SDN entries (avoids branch/substring false positives); supply a named actor", name: target, charged_usdc: 0 };
+  }
   let p;
   try { p = await buy(SANCTIONS_INTENT, { name: target }, { budget, timeoutMs: 30000 }); }
   catch (e) { return { status: "not run", reason: String(e.message).slice(0, 200), name: target, charged_usdc: 0 }; }
