@@ -7,10 +7,11 @@ Status: draft 2026-11-20. Fields marked TODO need a decision or a link that does
 - Track: Apps & Agents
 - Project name: Escalation Ledger
 - Mission: 05 Conflict Intelligence
-- Working / reviewer-access link: https://escalation-ledger.onrender.com (repo: https://github.com/a2taka-sourse/escalation-ledger — TODO confirm after Muse pushes)
+- Working / reviewer-access link: https://escalation-ledger.onrender.com (repo: https://github.com/a2taka-sourse/escalation-ledger)
 - GitHub username that starred telegraphprotocol/bounties: `a2taka-sourse`
 
-## 2. Short demo (2-5 min) — TODO record
+## 2. Short demo (2-5 min)
+Recorded: https://www.youtube.com/watch?v=dLSEGBQ1xyo
 Flow: problem → coded crisis input → Telegraph purchase (402 → x402 settlement) → receipt and `/engine/v1/signal/{hash}` check →
 validated base estimate vs what the news changes (direction + level) → why (factor contributions) → failure case (bad input 400; purchase failure keeps base) → how to try.
 
@@ -53,7 +54,7 @@ Suggested: allow text, screenshots, demo video and tutorial; buyer introductions
    decomposed into named factors, a published track record on 216 out-of-time crises, and a priced, verifiable receipt for every input.
    It is not more accurate than a simple power-balance model out of time; its value is speed, audit trail and the factor breakdown.
 3. **What does it do today?** Working end to end on the Telegraph testnet: x402 purchase of `NEWS_SEARCH_GENERAL` (0.01 test USDC,
-   ~5-25 s), Jev scoring x6 (~0.3-0.5 s each, free or USD 0.0000572), frozen v2 probability layer, receipts, spending caps, failure handling.
+   ~5-25 s), Jev scoring x6 (~0.3-0.5 s each, free or USD 0.0000572), frozen v3 probability layer, receipts, spending caps, failure handling.
    Measured end-to-end latency 21.5 s. Testnet only; no customer usage yet.
 4. **Why would someone adopt it?** Each estimate costs well under one cent and comes with evidence a compliance or investment committee
    can inspect. Before production: mainnet payments, a hosted deployment with authentication, coverage for crises that are not
