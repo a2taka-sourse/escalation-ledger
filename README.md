@@ -46,6 +46,8 @@ Base Sepolia settlement. Daily caps apply (100 runs/day).
 
 **Demo video: <https://www.youtube.com/watch?v=dLSEGBQ1xyo>**
 
+**Tutorial video: <https://youtu.be/0L1yqgyY7Mo>**
+
 **Tutorial: <https://dev.to/a2taka-sourse/pay-for-a-telegraph-ask-from-escrow-then-prove-the-charge-in-the-ledger-testnet-nodejs-9i3>**
 
 Hosted run, 2026-11-20 (Russia -> Ukraine, violent trigger): base 30.3 %, news shift up / large, Jev `jev-1.13-free`, signal_hash
